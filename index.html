@@ -1,0 +1,2669 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的近期愛店美食地圖｜高雄・台南 51 間精選</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #faf8f5;
+      color: #1c1917;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #d6d3d1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #a8a29e;
+    }
+    .store-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(28, 25, 23, 0.28);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      position: relative;
+      cursor: pointer;
+    }
+    .store-pin:hover {
+      transform: scale(1.16);
+      z-index: 600;
+    }
+    .store-pin.is-selected {
+      transform: scale(1.28);
+      box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.35), 0 8px 18px rgba(28, 25, 23, 0.36);
+      z-index: 900 !important;
+    }
+    .store-pin .visited-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #16a34a;
+      border: 2px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      line-height: 1;
+      color: #ffffff;
+    }
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(28, 25, 23, 0.16);
+      padding: 0;
+    }
+    .leaflet-popup-content {
+      margin: 12px 14px;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+    .drawer-enter {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    .drawer-hidden {
+      transform: translateX(105%);
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+  <!-- Top Header -->
+  <header class="bg-white/95 backdrop-blur border-b border-stone-200 relative lg:sticky lg:top-0 z-40">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="map-pin" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-stone-900 truncate">我的近期愛店美食地圖</h1>
+          <p class="text-xs text-stone-500 truncate">取自 Google 地圖「喜愛的地點」最新 51 間營業中美食店家（高雄 32・台南 19）</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="open-picker-btn" type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-bold shadow-sm transition">
+          <i data-lucide="dices" class="w-3.5 h-3.5"></i>
+          <span>今天吃什麼？抽籤</span>
+        </button>
+        <button id="open-sync-btn" type="button" title="查看自動儲存狀態、匯出或還原造訪紀錄"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold transition">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>已造訪 <span id="visited-count">0</span> / 51</span>
+          <i data-lucide="save" class="w-3 h-3 text-emerald-600/80 ml-0.5"></i>
+        </button>
+        <a href="https://maps.app.goo.gl/NH9NfXZqaHQVGKfk8" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-medium transition">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          <span>原始清單</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Filter Toolbar -->
+    <div class="max-w-[1600px] mx-auto px-4 pb-3 flex flex-wrap items-center gap-2">
+      <!-- Search -->
+      <div class="relative flex-1 min-w-[200px] max-w-sm">
+        <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input id="search-input" type="text" placeholder="搜尋店名、行政區、招牌菜..."
+               class="w-full pl-9 pr-8 py-1.5 text-sm rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-orange-400 focus:ring-2 focus:ring-orange-100 outline-none transition" />
+        <button id="clear-search-btn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600" aria-label="清除搜尋">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <!-- City Filter -->
+      <div id="city-filters" class="inline-flex rounded-xl bg-stone-100 p-0.5 text-xs font-medium">
+        <button type="button" data-city="all" class="city-btn px-2.5 py-1.5 rounded-lg bg-white text-stone-900 shadow-sm transition">全部 (51)</button>
+        <button type="button" data-city="高雄" class="city-btn px-2.5 py-1.5 rounded-lg text-stone-600 hover:text-stone-900 transition">高雄 (32)</button>
+        <button type="button" data-city="台南" class="city-btn px-2.5 py-1.5 rounded-lg text-stone-600 hover:text-stone-900 transition">台南 (19)</button>
+      </div>
+
+      <!-- Visited Filter -->
+      <select id="visited-filter" class="px-2.5 py-1.5 text-xs font-medium rounded-xl border border-stone-200 bg-white text-stone-700 outline-none focus:border-orange-400">
+        <option value="all">全部造訪狀態</option>
+        <option value="unvisited">尚未造訪</option>
+        <option value="visited">已造訪</option>
+      </select>
+
+      <!-- Category Chips -->
+      <div id="category-filters" class="flex flex-wrap items-center gap-1.5">
+        <button type="button" data-cat="all" class="cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-stone-900 text-white transition">全部類型</button>
+        <button type="button" data-cat="火鍋燒烤" class="cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-stone-200 text-stone-700 hover:border-orange-300 transition">火鍋燒烤</button>
+        <button type="button" data-cat="日式咖哩" class="cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-stone-200 text-stone-700 hover:border-blue-300 transition">日式咖哩</button>
+        <button type="button" data-cat="義式早午餐" class="cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-stone-200 text-stone-700 hover:border-amber-300 transition">義式早午餐</button>
+        <button type="button" data-cat="冰品茶飲" class="cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-stone-200 text-stone-700 hover:border-teal-300 transition">冰品茶飲</button>
+        <button type="button" data-cat="特色料理" class="cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-stone-200 text-stone-700 hover:border-purple-300 transition">特色料理</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-4 p-3 sm:p-4">
+    <!-- Left Store List -->
+    <section class="lg:col-span-4 xl:col-span-4 flex flex-col bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden order-2 lg:order-1 mt-3 lg:mt-0 lg:h-[calc(100vh-148px)]">
+      <div class="px-4 py-2.5 border-b border-stone-100 flex items-center justify-between bg-stone-50/70">
+        <span class="text-xs font-semibold text-stone-600">顯示 <strong id="visible-count" class="text-stone-900">51</strong> 間店家（依清單新舊排序）</span>
+        <button id="reset-filters-btn" type="button" class="text-xs text-orange-600 hover:text-orange-700 font-medium hidden">重設篩選</button>
+      </div>
+      <div id="store-list" class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-stone-100 max-h-[520px] lg:max-h-none">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Right Map + Detail Drawer -->
+    <section class="lg:col-span-8 xl:col-span-8 relative isolate z-0 bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden order-1 lg:order-2">
+      <!-- Explicit pixel height container for Leaflet -->
+      <div id="map" class="w-full h-[460px] sm:h-[520px] lg:h-[calc(100vh-148px)] z-10"></div>
+
+      <!-- Floating Map Controls -->
+      <div class="absolute top-3 right-3 z-[450] flex flex-wrap justify-end gap-1.5 max-w-[85%]">
+        <button id="view-kaohsiung-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-orange-50 text-stone-800 border border-stone-200 shadow-sm text-xs font-semibold transition flex items-center gap-1">
+          <i data-lucide="compass" class="w-3.5 h-3.5 text-orange-600"></i>
+          <span>高雄視角</span>
+        </button>
+        <button id="view-tainan-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-amber-50 text-stone-800 border border-stone-200 shadow-sm text-xs font-semibold transition flex items-center gap-1">
+          <i data-lucide="compass" class="w-3.5 h-3.5 text-amber-600"></i>
+          <span>台南視角</span>
+        </button>
+        <button id="view-all-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-stone-100 text-stone-800 border border-stone-200 shadow-sm text-xs font-semibold transition flex items-center gap-1">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-stone-600"></i>
+          <span>全覽</span>
+        </button>
+        <button id="toggle-basemap-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-stone-900/90 hover:bg-stone-800 text-white shadow-sm text-xs font-semibold transition flex items-center gap-1">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span id="basemap-label">衛星圖</span>
+        </button>
+      </div>
+
+      <!-- Map Legend -->
+      <div class="absolute bottom-3 left-3 z-[450] bg-white/95 backdrop-blur px-3 py-2 rounded-xl border border-stone-200 shadow-sm hidden sm:flex flex-wrap items-center gap-2.5 text-[11px] font-medium text-stone-700">
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#EA580C]"></span>火鍋燒烤</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#2563EB]"></span>日式咖哩</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#D97706]"></span>義式早午餐</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#0D9488]"></span>冰品茶飲</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#9333EA]"></span>特色料理</span>
+      </div>
+
+
+    </section>
+  </main>
+
+  <!-- Slide-Over Store Detail Drawer -->
+  <aside id="detail-drawer"
+         class="drawer-hidden fixed top-0 right-0 bottom-0 w-full sm:w-[410px] max-w-full bg-white/98 backdrop-blur sm:border-l border-stone-200 shadow-2xl z-[950] transition-all duration-200 flex flex-col">
+    <div class="px-4 py-3 border-b border-stone-200 flex items-center justify-between bg-stone-50/90 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="drawer-rank-badge" class="px-2 py-0.5 rounded-md text-xs font-bold text-white bg-orange-600 shrink-0">#1</span>
+        <span id="drawer-category-badge" class="px-2 py-0.5 rounded-md text-xs font-medium bg-stone-200 text-stone-700 truncate">分類</span>
+      </div>
+      <button id="close-drawer-btn" type="button" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-200 hover:text-stone-900 transition" aria-label="關閉詳情">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div id="drawer-content" class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4">
+      <!-- Populated dynamically -->
+    </div>
+  </aside>
+
+  <!-- Random Food Picker Modal -->
+  <div id="picker-modal" class="fixed inset-0 z-[1100] hidden items-center justify-center bg-stone-900/55 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl border border-stone-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-orange-500 to-amber-500 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="dices" class="w-5 h-5"></i>
+          <div>
+            <h2 class="text-base font-bold leading-tight">今天吃什麼？愛店抽籤機</h2>
+            <p class="text-[11px] text-orange-50">交給命運幫你從近期口袋名單挑一間</p>
+          </div>
+        </div>
+        <button id="close-picker-btn" type="button" class="p-1.5 rounded-lg hover:bg-white/20 transition" aria-label="關閉抽籤視窗">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Pool Settings -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="picker-scope" class="block text-[11px] font-semibold text-stone-600 mb-1">抽籤範圍</label>
+            <select id="picker-scope" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-xl border border-stone-200 bg-stone-50 text-stone-800 outline-none focus:border-orange-400">
+              <option value="filtered">依目前地圖篩選</option>
+              <option value="高雄">全高雄（32 間）</option>
+              <option value="台南">全台南（19 間）</option>
+              <option value="all">全部愛店（51 間）</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <label class="w-full flex items-center gap-2 px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 text-xs font-medium text-stone-700 cursor-pointer hover:border-orange-300 transition">
+              <input id="picker-unvisited-only" type="checkbox" class="rounded text-orange-600 focus:ring-orange-400" />
+              <span>只抽還沒去過的</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-stone-500">
+          <span>目前抽籤池：<strong id="picker-pool-count" class="text-stone-900">51</strong> 間候選店家</span>
+          <span id="picker-status-badge" class="hidden px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[11px] font-bold">抽中結果</span>
+        </div>
+
+        <!-- Slot Display Box -->
+        <div id="picker-stage" class="rounded-2xl border-2 border-dashed border-orange-200 bg-orange-50/50 p-5 text-center min-h-[168px] flex flex-col items-center justify-center transition">
+          <div id="picker-idle-view" class="space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mx-auto">
+              <i data-lucide="sparkles" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-stone-800">按下開始，隨機抽出下一餐！</p>
+            <p class="text-xs text-stone-500">可先在上方選擇高雄、台南或目前篩選條件</p>
+          </div>
+
+          <div id="picker-rolling-view" class="hidden space-y-2 w-full">
+            <span id="picker-roll-cat" class="inline-block px-2.5 py-0.5 rounded-full bg-white border border-orange-200 text-orange-700 text-[11px] font-semibold">抽取中...</span>
+            <p id="picker-roll-name" class="text-xl font-bold text-stone-900 truncate px-2">...</p>
+            <p id="picker-roll-dist" class="text-xs text-stone-500">...</p>
+          </div>
+
+          <div id="picker-result-view" class="hidden w-full text-left space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span id="picker-res-rank" class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white bg-orange-600">#1</span>
+                  <span id="picker-res-dist" class="text-[11px] font-medium text-stone-500"></span>
+                  <span id="picker-res-cat" class="text-[11px] font-medium text-orange-700"></span>
+                </div>
+                <h3 id="picker-res-name" class="text-base font-bold text-stone-900 mt-1"></h3>
+              </div>
+              <span id="picker-res-rating" class="shrink-0 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">★ 4.7</span>
+            </div>
+            <p id="picker-res-price" class="text-xs text-stone-600"></p>
+            <div id="picker-res-tags" class="flex flex-wrap gap-1"></div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2">
+          <button id="picker-roll-btn" type="button"
+                  class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 disabled:opacity-50 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+            <span id="picker-roll-btn-text">開始抽籤！</span>
+          </button>
+          <button id="picker-go-btn" type="button"
+                  class="hidden py-2.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-bold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="map-pin" class="w-4 h-4"></i>
+            <span>去地圖看詳情</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup & Sync Modal -->
+  <div id="sync-modal" class="fixed inset-0 z-[1150] hidden items-center justify-center bg-stone-900/55 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl border border-stone-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="save" class="w-5 h-5 text-emerald-400"></i>
+          <div>
+            <h2 class="text-base font-bold leading-tight">造訪紀錄與跨裝置同步</h2>
+            <p class="text-[11px] text-stone-300">保留已造訪標記、探店筆記與收藏的影音連結</p>
+          </div>
+        </div>
+        <button id="close-sync-btn" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition" aria-label="關閉同步視窗">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div id="storage-status-box" class="rounded-xl p-3 border bg-emerald-50 border-emerald-200 text-emerald-900 leading-relaxed">
+          正在檢查瀏覽器自動儲存狀態...
+        </div>
+
+        <div class="space-y-2">
+          <p class="font-bold text-stone-800">1. 跨裝置同步／永久備份</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="copy-sync-url-btn" type="button"
+                    class="py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="link" class="w-3.5 h-3.5"></i>
+              <span>複製含紀錄網址</span>
+            </button>
+            <button id="export-backup-btn" type="button"
+                    class="py-2 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>下載備份檔</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-stone-500">提示：放在 GitHub Pages 獨立網址開啟時，每次點擊「已造訪」都會自動永久記憶在手機／電腦瀏覽器裡，不再重設。</p>
+        </div>
+
+        <div class="space-y-2 pt-3 border-t border-stone-200">
+          <p class="font-bold text-stone-800">2. 貼上備份碼還原紀錄</p>
+          <textarea id="import-backup-input" rows="3" placeholder="在此貼上先前複製或匯出的 JSON 備份內容..."
+                    class="w-full p-2.5 rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-orange-400 outline-none resize-none font-mono text-[11px]"></textarea>
+          <div class="flex gap-2">
+            <button id="copy-backup-code-btn" type="button"
+                    class="flex-1 py-2 px-3 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 font-semibold transition">
+              複製目前備份碼
+            </button>
+            <button id="import-backup-btn" type="button"
+                    class="flex-1 py-2 px-3 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-semibold transition">
+              還原紀錄
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[1200] px-4 py-2 rounded-full bg-stone-900 text-white text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    已複製
+  </div>
+
+  <script>
+    const CATEGORY_COLORS = {
+      '火鍋燒烤': '#EA580C',
+      '日式咖哩': '#2563EB',
+      '義式早午餐': '#D97706',
+      '冰品茶飲': '#0D9488',
+      '特色料理': '#9333EA'
+    };
+
+    const STORES = [
+      {
+        id: 401,
+        listRank: 1,
+        isNew: true,
+        name: 'PanNi 陪你餐館',
+        city: '高雄',
+        district: '高雄市鹽埕區',
+        category: '義式早午餐',
+        subCategory: '駁二周邊歐陸創意餐酒館・預約制西餐（寵物友善）',
+        lat: 22.622698,
+        lng: 120.278925,
+        address: '803高雄市鹽埕區江西里建國四路50號（近駁二藝術特區）',
+        phone: '0952-007-630',
+        hours: '週三至週日 17:30–22:00；週一、週二公休（公休日依每月 inline 訂位公告為準）',
+        rating: 3.9,
+        reviews: 148,
+        priceRange: 'NT$2,000+（採預約制）',
+        summary: '駁二巷弄質感歐陸西餐與餐酒館，融合台灣在地元素與法式手法，炸牛肚、鹿肉派、肉燥燉飯與龍蝦炒飯深受饕客推崇。',
+        highlights: ['炸牛肚', '鹿肉派', '肉燥燉飯', '龍蝦炒飯', '裸麥麵包', '薑汁冰淇淋'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJeUJoJ4QFbjQREFMvkbZeVcY',
+        searchKeyword: 'PanNi 陪你餐館 高雄',
+        socialLinks: [
+          { type: '訂位', label: 'inline 線上訂位', url: 'https://inline.app/booking/-NYquOCEuQ3_l2oH1xTc:inline-live-3/-NYquOMbU3ij_kewzRJg' }
+        ]
+      },
+      {
+        id: 402,
+        listRank: 2,
+        isNew: true,
+        name: '吳老師脆皮炸雞台南店',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '特色料理',
+        subCategory: '中西區高評價現炸脆皮炸雞・人氣點心攤',
+        lat: 22.999213,
+        lng: 120.198544,
+        address: '700臺南市中西區郡緯街109號',
+        phone: '0908-104-499',
+        hours: '週三至週一 11:30–19:30；週二公休（僅收現金）',
+        rating: 5.0,
+        reviews: 26,
+        priceRange: 'NT$1–200',
+        summary: '郡緯街 5.0 ★ 滿分人氣脆皮炸雞攤，主打中央工廠新鮮直送溫體雞現炸，外皮香脆多汁，適合逛神農街／赤崁商圈順手買來當點心。',
+        highlights: ['招牌脆皮炸雞', '現炸雞排', '平價下午茶點心'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJH2uxDLx3bjQRMmlmbgLhhkc',
+        searchKeyword: '吳老師脆皮炸雞 台南 郡緯街',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@wulaoshi_friedchicken_tn)', url: 'https://www.instagram.com/wulaoshi_friedchicken_tn?vrfl=MWo3Nm1zbTVtbnpmcQ==' }
+        ]
+      },
+      {
+        id: 403,
+        listRank: 3,
+        isNew: true,
+        name: '鮨銘',
+        city: '台南',
+        district: '臺南市安平區',
+        category: '日式咖哩',
+        subCategory: '預約制無菜單江戶前壽司 Omakase（先酒肴後壽司）',
+        lat: 22.991924,
+        lng: 120.181489,
+        address: '708臺南市安平區建平里永華三街73號',
+        phone: '06-299-2705',
+        hours: '週一至週六 12:00–14:00、18:00–21:00；週日公休（全預約制，不接當天訂位，現金／轉帳）',
+        rating: 4.9,
+        reviews: 147,
+        priceRange: 'NT$2,000+（生食約佔 7 成、熟食 3 成）',
+        summary: '隱身安平住宅區的 4.9 ★ 預約制板前壽司，採用北海道米與混合醋打造出色舍利，穿插台灣與日本時令魚料，先酒肴後握壽司。',
+        highlights: ['無菜單板前壽司 Omakase', '時令酒肴', '北海道米混合醋舍利', '台日嚴選魚料'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJdUEJklR3bjQRlefxMTVujwE',
+        searchKeyword: '鮨銘 台南 壽司',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專（訂位）', url: 'https://www.facebook.com/profile.php?id=100090544825712&mibextid=LQQJ4d' }
+        ]
+      },
+      {
+        id: 301,
+        listRank: 4,
+        name: '美玉鍋燒麵',
+        city: '高雄',
+        district: '高雄市林園區',
+        category: '特色料理',
+        subCategory: '鍋燒意麵・海產粥・在地隱藏版小吃',
+        lat: 22.508713,
+        lng: 120.377236,
+        address: '832高雄市林園區龔厝里龔厝路100號',
+        phone: '0903-930-228',
+        hours: '每日 10:00–14:00（僅收現金）',
+        rating: 5.0,
+        reviews: 16,
+        priceRange: 'NT$1–200',
+        summary: '林園區 5.0 ★ 滿分好評鍋燒麵與海產粥小店，專營午間時段，提供內用與外帶。',
+        highlights: ['招牌鍋燒意麵', '海產粥'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJGecfZhvjcTQRTM3mImtAg_k',
+        searchKeyword: '美玉鍋燒麵 高雄 林園',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/share/1CbuMhJ6mh/' }
+        ]
+      },
+      {
+        id: 302,
+        listRank: 5,
+        name: '會滿',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '特色料理',
+        subCategory: '武廟巷弄老宅熱炒・台味家常菜・深夜食堂',
+        lat: 22.996434,
+        lng: 120.201555,
+        address: '700臺南市中西區赤嵌里永福路二段227巷21號（武廟旁小巷）',
+        phone: '無公開電話（請見官方 IG）',
+        hours: '週三至週一 17:30–00:00；週二公休',
+        rating: 4.1,
+        reviews: 64,
+        priceRange: 'NT$400–600',
+        summary: '藏身台南武廟旁老宅巷弄的深夜台式家常熱炒小館，氛圍輕鬆播放 City Pop，主打看似家常卻驚豔的炒飯與酸香熱炒。',
+        highlights: ['松露蛋炒飯', '醋溜滑蛋', '麻婆豆腐燴飯', '清炒水蓮', '燉雞盅'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJN8WrNAB3bjQR43tDJOvL9yQ',
+        searchKeyword: '會滿 台南 武廟',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@huimua.tw)', url: 'https://www.instagram.com/huimua.tw?igsh=MW9kOXQ2aG4yYmtvdg==' }
+        ]
+      },
+      {
+        id: 303,
+        listRank: 6,
+        name: '老庄頭沙茶爐',
+        city: '台南',
+        district: '臺南市南區',
+        category: '火鍋燒烤',
+        subCategory: '台南傳統沙茶爐・溫體豬火鍋',
+        lat: 22.983014,
+        lng: 120.194765,
+        address: '702臺南市南區廣州里夏林路76號1樓',
+        phone: '06-223-0666',
+        hours: '週一至四 16:00–23:00；週五至日 11:00–23:00（僅收現金，建議訂位）',
+        rating: 4.7,
+        reviews: 240,
+        priceRange: 'NT$400–600',
+        summary: '夏林路高評價沙茶爐新星，湯頭與自製沙茶香氣濃郁，老饕一致大推新鮮無腥味的溫體豬肉片與多樣火鍋配料。',
+        highlights: ['招牌沙茶爐', '溫體豬肉片', '手工火鍋料'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJDQEkXwB3bjQRd9jlUMTPXno',
+        searchKeyword: '老庄頭沙茶爐 台南',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/share/12JfvxHDHmy/?mibextid=wwXIfr' }
+        ]
+      },
+      {
+        id: 304,
+        listRank: 7,
+        name: '一方日朝食X喫茶',
+        city: '台南',
+        district: '臺南市北區',
+        category: '日式咖哩',
+        subCategory: '京都風味日式朝午食・定食・喫茶甜點（寵物友善）',
+        lat: 23.003265,
+        lng: 120.221141,
+        address: '704臺南市北區仁愛里東豐路239號',
+        phone: '06-200-5482',
+        hours: '週一至四 09:00–20:00；週五至日 09:00–16:00（僅收現金，建議預約）',
+        rating: 4.3,
+        reviews: 707,
+        priceRange: 'NT$200–400',
+        summary: '東豐路純日式風格朝午食與喫茶店，講究當季食材與米食文化，提供和風定食、茶泡飯、烏龍麵與甜點，並為寵物友善空間。',
+        highlights: ['鹽火銀鮭套餐', '平八郎燉肉', '江戶前蒲燒鰻', '日式茶泡飯定食', '魚介百年讚岐烏龍麵', '巴斯克乳酪蛋糕'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJJUMzp-52bjQRL2mlp9HCQk4',
+        searchKeyword: '一方日朝食 台南',
+        socialLinks: []
+      },
+      {
+        id: 305,
+        listRank: 8,
+        name: '愛搭膳 釜鍋米料理',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '日式咖哩',
+        subCategory: '台式釜鍋炊飯老店・定食料理',
+        lat: 22.998705,
+        lng: 120.189647,
+        address: '700臺南市中西區西和里民權路三段364號',
+        phone: '06-250-1010',
+        hours: '週一至五 11:30–15:00、17:00–21:00；週六日 11:30–15:30、17:00–21:00（現金、建議訂位）',
+        rating: 4.2,
+        reviews: 922,
+        priceRange: 'NT$400–600',
+        summary: '台南在地人氣釜鍋米料理定食老店，現炊釜鍋白飯搭配豐富台式與日式主菜定食，口味穩定且適合聚餐。',
+        highlights: ['釜鍋炊白飯', '花雕雞炊飯', '椒麻雞定食', '薑爆雞', '香煎黃魚定食', '黃金透抽定食'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJ-dCSzG52bjQRGaIy7R1LmD8',
+        searchKeyword: '愛搭膳 釜鍋米料理 台南',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/love062501010/' }
+        ]
+      },
+      {
+        id: 306,
+        listRank: 9,
+        name: '宜日屋（咖哩飯、馬鈴薯燉肉）',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '日式咖哩',
+        subCategory: '巷弄日式家常定食・咖哩飯・馬鈴薯燉肉',
+        lat: 22.999401,
+        lng: 120.196608,
+        address: '700臺南市中西區兌悅里民族路三段148巷35號（最右邊的屋子，勿停對面私人格）',
+        phone: '0988-632-291',
+        hours: '週五 11:00–14:30、16:30–20:00；週六 11:00–20:00；週日 11:00–15:00；週一至四公休',
+        rating: 4.8,
+        reviews: 52,
+        priceRange: 'NT$1–200',
+        summary: '民族路三段巷弄內溫馨日式家常小店，僅週末三天營業，平價供應香氣濃郁的馬鈴薯燉肉定食、時蔬咖哩飯與用心熬煮的味噌湯。',
+        highlights: ['日式馬鈴薯燉肉定食', '時蔬咖哩飯', '手作味噌湯'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJDxiIUAB3bjQRLDtjKZ8MDIo',
+        searchKeyword: '宜日屋 台南 咖哩',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/profile.php?id=61587595538736' }
+        ]
+      },
+      {
+        id: 307,
+        listRank: 10,
+        name: '老泰婆餐桌上',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '特色料理',
+        subCategory: '預約制 8 席道地泰式家常餐桌（寵物友善）',
+        lat: 22.984515,
+        lng: 120.198366,
+        address: '700臺南市中西區南寧街83巷30號',
+        phone: '請透過官方粉專預約',
+        hours: '週六、週日、週一 12:00–14:30、18:00–20:30；週二至週五公休（全預約制）',
+        rating: 5.0,
+        reviews: 18,
+        priceRange: 'NT$200–400',
+        summary: '師承泰國的預約制 8 席家常泰式料理小餐桌，環境舒適且為寵物友善，口碑極高拿下 5.0 ★ 滿分好評。',
+        highlights: ['道地泰式家常料理', '預約制 8 席餐桌'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJoQjGRgB3bjQRckv9Pa91uQo',
+        searchKeyword: '老泰婆餐桌上 台南',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/share/19J37XJdw9/' }
+        ]
+      },
+      {
+        id: 308,
+        listRank: 11,
+        name: 'HOT BOX BARBECUE',
+        city: '高雄',
+        district: '高雄市鹽埕區',
+        category: '火鍋燒烤',
+        subCategory: '愛河畔正宗美式慢燻 BBQ・煙燻牛胸肉（寵物友善）',
+        lat: 22.628611,
+        lng: 120.2864,
+        address: '803高雄市鹽埕區府北里河西路115號（愛河畔）',
+        phone: '無電話（不提供訂位，售完為止）',
+        hours: '週五至週日 12:00–20:00；週一至週四公休（僅收現金）',
+        rating: 4.6,
+        reviews: 736,
+        priceRange: 'NT$400–600',
+        summary: '高雄愛河畔超人氣正宗美式德州煙燻 BBQ，二樓擁有絕美河景，主打 16 小時低溫慢燻牛胸腹肉、手撕豬與自製醃菜配餐。',
+        highlights: ['16小時煙燻牛胸腹肉', '巴巴寇亞牛頰肉', '手撕豬三明治', '快樂牛三明治', '起司通心粉', '肯瓊搖搖薯條'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJ7wInebIFbjQR63mg1jZgSFo',
+        searchKeyword: 'HOT BOX BARBECUE 高雄',
+        socialLinks: [
+          { type: '官網', label: 'HOT BOX 官方網站', url: 'https://hotboxbarbecue.waca.tw/' }
+        ]
+      },
+      {
+        id: 309,
+        listRank: 12,
+        name: '春風臭豆腐',
+        city: '台南',
+        district: '臺南市安平區',
+        category: '特色料理',
+        subCategory: '乾淨冷氣房酥脆臭豆腐・全素友善・寵物友善',
+        lat: 23.002299,
+        lng: 120.164865,
+        address: '708臺南市安平區王城里安北路112號',
+        phone: '06-223-8669',
+        hours: '週三至週日 11:30–19:30；週一、週二公休（僅收現金）',
+        rating: 4.8,
+        reviews: 143,
+        priceRange: 'NT$1–200',
+        summary: '安平區環境乾淨舒適且有冷氣的臭豆腐專賣店，外皮酥脆、內裡滑嫩，同時提供豐富蔬食與全素選擇。',
+        highlights: ['大方臭豆腐', '椒鹽臭豆腐', '酥脆炸豆包', '酸菜豆腐煲'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJdWs-cIF3bjQRKR2q9daWxa8',
+        searchKeyword: '春風臭豆腐 台南 安平',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/share/14b5SENHwMV/?mibextid=wwXIfr' }
+        ]
+      },
+      {
+        id: 310,
+        listRank: 13,
+        name: '芭娜娜公主｜台南泰式街頭小吃&飲料',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '特色料理',
+        subCategory: '國華街正宗泰式街頭小吃・烤三層肉・手作愛玉',
+        lat: 22.991325,
+        lng: 120.196868,
+        address: '700臺南市中西區保安里國華街二段121號',
+        phone: '0919-909-772',
+        hours: '週二至週日 11:00–15:30；週一公休（支援 LINE Pay 與現金）',
+        rating: 4.9,
+        reviews: 82,
+        priceRange: 'NT$200–400',
+        summary: '國華街二段高評價道地泰式街頭小吃店，提供內用與戶外雅座，必吃正宗風味打拋豬飯、香烤三層肉與清爽百香果手工愛玉。',
+        highlights: ['道地泰式打拋豬飯', '泰式烤三層肉配生菜', '百香果手工愛玉', '泰式飲品'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJWWABeQB3bjQRYJLalBe_7gk',
+        searchKeyword: '芭娜娜公主 台南 泰式',
+        socialLinks: [
+          { type: '點餐', label: '線上菜單預訂', url: 'https://customer.posky.net/store/21cf7575-e1fc-4efb-a3b4-6a0c8a7abdeb/t/87739/menu' }
+        ]
+      },
+      {
+        id: 311,
+        listRank: 14,
+        name: '吳媽早午餐(豆皮蛋餅)',
+        city: '高雄',
+        district: '高雄市新興區',
+        category: '義式早午餐',
+        subCategory: '巷弄創意酥脆豆皮蛋餅・手作中式早午餐',
+        lat: 22.629601,
+        lng: 120.300145,
+        address: '800高雄市新興區大明里自立橫路27號',
+        phone: '0989-256-196',
+        hours: '週二至週日 08:00–13:30；週一公休（僅收現金，不提供訂位）',
+        rating: 4.4,
+        reviews: 470,
+        priceRange: 'NT$1–200',
+        summary: '隱身新興區巷弄的人氣特色早餐店，以無澱粉感、口感酥脆的招牌豆皮蛋餅聞名，櫛瓜燒肉口味深受好評。',
+        highlights: ['酥脆豆皮蛋餅', '櫛瓜燒肉豆皮蛋餅', '海鮮煎餅', '紅茶豆漿'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJf3AKAIkEbjQRnDSNPXqjXVY',
+        searchKeyword: '吳媽早午餐 豆皮蛋餅 高雄',
+        socialLinks: []
+      },
+      {
+        id: 312,
+        listRank: 15,
+        name: '木上角食 仁愛店',
+        city: '高雄',
+        district: '高雄市新興區',
+        category: '義式早午餐',
+        subCategory: '老宅溫馨復古早午餐・手作麵包・咖啡聚餐',
+        lat: 22.624776,
+        lng: 120.307772,
+        address: '800高雄市新興區浩然里仁愛二街124號',
+        phone: '07-215-1510',
+        hours: '週一至三、週五至六 09:00–17:00；週四、週日公休',
+        rating: 4.6,
+        reviews: 79,
+        priceRange: 'NT$200–400',
+        summary: '從北高雄開進南高雄的老宅復古早午餐品牌，餐點皆現點現做且份量超飽足，適合親友聚餐與悠閒早午餐約會。',
+        highlights: ['邪惡魔王炙烤雞腿排', '小熊烤恰恰吐司套餐', '手作麵包早午餐盤', '咖啡飲品'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJi1wAIgAFbjQR6CEQLzC4Wyo',
+        searchKeyword: '木上角食 仁愛店 高雄',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/people/%E6%9C%A8%E4%B8%8A%E8%A7%92%E9%A3%9F-%E4%BB%81%E6%84%9B%E5%BA%97/61579269412638/' }
+        ]
+      },
+      {
+        id: 313,
+        listRank: 16,
+        name: 'GAYO早午餐專賣店',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '義式早午餐',
+        subCategory: '海安路酥脆蛋餅・創意早午餐（二樓有冷氣）',
+        lat: 22.988905,
+        lng: 120.194733,
+        address: '700臺南市中西區南廠里海安路一段51號',
+        phone: '請參考粉專公告',
+        hours: '週三至週日 07:00–13:00；週一、週二公休（僅收現金，店休依粉專為準）',
+        rating: 4.3,
+        reviews: 822,
+        priceRange: 'NT$1–200',
+        summary: '海安路一段人氣創意早餐店（就在六千牛肉湯旁），二樓備有冷氣座位，以酥脆餅皮的各式創意蛋餅、流沙菇菇豬與炒泡麵著稱。',
+        highlights: ['薯泥起司酥脆蛋餅', '流沙菇菇豬', '九層塔培根蛋餅', '炒泡麵', 'GAYO 鮮奶茶'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJyz9Zg2N2bjQRH1gNmUjZBC8',
+        searchKeyword: 'GAYO 早午餐 台南 海安路',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/gayo.tainan/' }
+        ]
+      },
+      {
+        id: 201,
+        listRank: 17,
+        name: '麵家二眷',
+        city: '高雄',
+        district: '高雄市鼓山區',
+        category: '特色料理',
+        subCategory: '手工皮帶牛肉麵・冰花煎餃・內用免費豆花',
+        lat: 22.6612818,
+        lng: 120.2944555,
+        address: '804高雄市鼓山區明誠里明誠三路696號',
+        phone: '0927-074-137',
+        hours: '週五至週三 11:00–20:00；週四公休（僅收現金，不提供訂位）',
+        rating: 4.0,
+        reviews: 1617,
+        priceRange: 'NT$1–200',
+        summary: '鼓山明誠三路人氣牛肉麵與冰花煎餃名店，主打超寬 Q 彈手工皮帶麵、滿滿燉牛肋條與多種風味冰花煎餃，內用附贈熱豆花。',
+        highlights: ['一人獨享皮帶牛肉麵', '爆漿洋蔥牛煎餃', '塔塔香煎餃', '高山豚煎餃', '內用熱豆花'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJq_X-5NwFbjQRP7CR_F5l5ts',
+        searchKeyword: '麵家二眷 高雄 鼓山',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/1962765643737877/' }
+        ]
+      },
+      {
+        id: 202,
+        listRank: 18,
+        name: '鳳姐鴨肉飯',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '特色料理',
+        subCategory: '超人氣排隊鴨肉飯・限量鴨腿飯（僅外帶）',
+        lat: 22.999431,
+        lng: 120.194708,
+        address: '700臺南市中西區兌悅里民族路三段190號',
+        phone: '06-223-7129',
+        hours: '週五至週二 10:00–14:30；週三、週四公休（僅收現金，以外帶為主）',
+        rating: 4.2,
+        reviews: 3018,
+        priceRange: 'NT$1–200',
+        summary: '台南中西區超人氣排隊鴨肉飯老店，鴨肉軟嫩帶有濃郁鴨油香氣並附爽口筍絲，限量鴨腿飯常提早售完，建議早點來買。',
+        highlights: ['鴨肉飯', '限量鴨腿飯', '鴨油筍絲', '鴨肉切盤'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJ5_p1U2F2bjQRwdWm07PRMM0',
+        searchKeyword: '鳳姐鴨肉飯 台南',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/ducktainan/' }
+        ]
+      },
+      {
+        id: 203,
+        listRank: 19,
+        name: '赤燒分子廚藝',
+        city: '高雄',
+        district: '高雄市左營區',
+        category: '日式咖哩',
+        subCategory: '炙燒熟丼專賣・低溫舒肥肉品・日式燒肉丼',
+        lat: 22.660029,
+        lng: 120.306393,
+        address: '813高雄市左營區新上里富國路103號',
+        phone: '0988-589-199',
+        hours: '週五至週三 11:30–14:00、17:30–20:30；週四公休（僅收現金，建議訂位）',
+        rating: 4.8,
+        reviews: 2480,
+        priceRange: 'NT$200–400',
+        summary: '左營富國路高評價肉食系熟丼專賣店，以精準溫控與炙燒手法呈現鮮嫩多汁的牛肉與牛舌丼飯，分量紮實。',
+        highlights: ['炙燒牛舌丼', '安格斯菲力牛丼', '赤燒牛五花丼', '白鰻魚丼', '溫泉遇到飯'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJGUhscpEEbjQRqQcL7HF0sJ8',
+        searchKeyword: '赤燒分子廚藝 高雄',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 菜單頁', url: 'https://www.facebook.com/ChiShau.2016/menu' }
+        ]
+      },
+      {
+        id: 204,
+        listRank: 20,
+        name: '夏佐廚房咖啡廳',
+        city: '高雄',
+        district: '高雄市三民區',
+        category: '義式早午餐',
+        subCategory: '義式料理・早午餐・鬆餅與手沖咖啡',
+        lat: 22.665162,
+        lng: 120.320418,
+        address: '807高雄市三民區鼎中里金鼎路320號1樓',
+        phone: '07-349-4399',
+        hours: '週二至週日 10:30–15:00、17:30–21:30；週一公休（僅收現金，建議預約）',
+        rating: 4.3,
+        reviews: 1199,
+        priceRange: 'NT$400–600',
+        summary: '三民區異國氛圍義式早午餐咖啡廳，義大利麵、燉飯、咖哩與鬆餅皆具水準，適合約會或朋友聚餐。',
+        highlights: ['奶油松露野菇厚培根麵', '嫩煎炙燒鴨胸燉飯', '松露帕瑪森起司薯條', '煙花女辣味香腸麵', '嫩肩里肌牛咖哩飯'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJ3TrNNsAFbjQRlMI5AYSaYw0',
+        searchKeyword: '夏佐廚房咖啡廳 高雄',
+        socialLinks: [
+          { type: 'LINE', label: '官方 LINE 預約', url: 'https://lin.ee/yLjfm3q' },
+          { type: '菜單', label: 'Uber Eats 菜單參考', url: 'https://www.ubereats.com/tw/store/%E5%A4%8F%E4%BD%90%E5%BB%9A%E6%88%BF/ANYc480dRVORiJmeSZ8Q6g' }
+        ]
+      },
+      {
+        id: 205,
+        listRank: 21,
+        name: '三毛食記｜Sanmo House',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '特色料理',
+        subCategory: '複合式韓式／創意定食・小菜白飯湯品無限續',
+        lat: 22.990804,
+        lng: 120.207465,
+        address: '700臺南市中西區永華里府中街38號1樓（孔廟商圈）',
+        phone: '無電話（官方 LINE 聯繫）',
+        hours: '週三至五 11:30–14:00、17:30–20:00；週六日 11:30–14:00、17:30–19:30；週一二公休（不提供訂位）',
+        rating: 4.8,
+        reviews: 2777,
+        priceRange: 'NT$200–400（可刷卡／行動支付）',
+        summary: '台南孔廟府中街高 CP 值創意韓式定食餐廳，主打多款手路菜主餐，內用享韓式小菜、白飯、味噌湯與冷萃咖啡免費續。',
+        highlights: ['原切牛排定食', '春川起司辣炒雞', '茶香炸豬柳', '炸黃金蝦定食', '韓式泡菜與梅漬番茄無限續'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJmRdO_KUDaDQRZ9jYwRSYOZ0',
+        searchKeyword: '三毛食記 Sanmo House 台南',
+        socialLinks: [
+          { type: 'LINE', label: '官方 LINE 帳號', url: 'https://lin.ee/dqEYWPJ' },
+          { type: '食記', label: '熱血玩台南實吃食記', url: 'https://decing.tw/tainan-threemao/' }
+        ]
+      },
+      {
+        id: 206,
+        listRank: 22,
+        name: '和が家日式家庭料理',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '日式咖哩',
+        subCategory: '道地日式居酒屋・家庭料理・深夜微醺',
+        lat: 22.994493,
+        lng: 120.205138,
+        address: '700臺南市中西區赤嵌里民權路二段50號',
+        phone: '06-221-8818',
+        hours: '週一至週六 18:00–00:00；週日公休（可刷卡，建議提前訂位）',
+        rating: 4.2,
+        reviews: 898,
+        priceRange: 'NT$800–1,600',
+        summary: '許多日本旅人也愛訪的台南道地日式居酒屋，提供新鮮生魚片、生蛋生牛肉、高湯出汁玉子燒與現烤串燒，氛圍輕鬆溫暖。',
+        highlights: ['生蛋生牛肉', '明太子起司蛋捲', '山藥燒', '玉米天婦羅', '月見雞肉丸子', '酒蒸蛤蜊'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJD0RpCmJ2bjQRg3UQog-VvvY',
+        searchKeyword: '和が家 日式家庭料理 台南',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 專頁', url: 'https://www.facebook.com/pages/%E5%92%8C-%E3%81%8C%E5%AE%B6-%E6%97%A5%E5%BC%8F%E5%AE%B6%E5%BA%AD%E6%96%99%E7%90%86/856561537715060' }
+        ]
+      },
+      {
+        id: 207,
+        listRank: 23,
+        name: '吉田食堂',
+        city: '高雄',
+        district: '高雄市苓雅區',
+        category: '日式咖哩',
+        subCategory: '日式定食・厚切炸豬排・烤一夜干',
+        lat: 22.615083,
+        lng: 120.304978,
+        address: '802高雄市苓雅區廣澤里仁智街15號',
+        phone: '07-333-3218',
+        hours: '每日 11:30–14:00、17:00–21:00（建議晚餐先訂位）',
+        rating: 4.8,
+        reviews: 462,
+        priceRange: 'NT$200–400',
+        summary: '苓雅三多商圈巷弄溫馨日式定食店，主打厚切炸豬排丼定食、松阪豬西京燒與酥炸軟殼蟹，附餐蒸蛋與小菜口碑佳。',
+        highlights: ['厚切炸豬排丼定食', '酥炸軟殼蟹', '午仔魚一夜干', '松阪豬西京燒定食', '揚出豆腐'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJGZc1yjQDbjQRCuKZn94PFiw',
+        searchKeyword: '吉田食堂 高雄 苓雅',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/profile.php?id=61561650976883' }
+        ]
+      },
+      {
+        id: 208,
+        listRank: 24,
+        name: '花嶼茶樓｜當代東方茶食',
+        city: '高雄',
+        district: '高雄市楠梓區',
+        category: '冰品茶飲',
+        subCategory: '當代東方美學茶樓・台灣精品茶・精緻茶食麵點',
+        lat: 22.728676,
+        lng: 120.289944,
+        address: '811033高雄市楠梓區大學東路165號（高雄大學周邊）',
+        phone: '請透過 inline 線上預約',
+        hours: '每日 12:00–15:00、17:00–21:00（支援行動支付）',
+        rating: 4.8,
+        reviews: 50,
+        priceRange: 'NT$400–600',
+        summary: '楠梓區融合當代花藝光影美學的新銳東方茶樓，以台灣精品茶為核心，搭配金目鱸魚鮮湯麵、精緻茶點與職人甜品。',
+        highlights: ['金目鱸魚鮮湯麵', '台灣精品茶席', '當代東方茶點', '職人甜品'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJ44UgySEPbjQRgdrchDA7wN8',
+        searchKeyword: '花嶼茶樓 高雄 楠梓',
+        socialLinks: [
+          { type: '訂位', label: 'inline 線上訂位', url: 'https://inline.app/booking/-P7FWsrES_AifI_kKFWX:inline-live-4/-P7FWu_bvMpvMyZD2u7V' }
+        ]
+      },
+      {
+        id: 209,
+        listRank: 25,
+        name: 'MOGU',
+        city: '高雄',
+        district: '高雄市前金區',
+        category: '日式咖哩',
+        subCategory: '正統日式厚切炸豬排・黑咖哩專賣',
+        lat: 22.619574,
+        lng: 120.29706,
+        address: '801高雄市前金區榮復里自強三路235巷7號',
+        phone: '0906-537-512',
+        hours: '週二至週六 17:00–21:30；週日、週一公休（不提供訂位，現場候位）',
+        rating: 4.5,
+        reviews: 773,
+        priceRange: 'NT$200–400',
+        summary: '高雄人氣炸豬排咖哩專賣店，強調不使用醃肉粉與黏著劑，現炸出金黃酥脆、內裡粉嫩多汁的極上與腰內豬排。',
+        highlights: ['極上豬排黑咖哩', '腰內肉炸豬排', '究極豬排', '塔可飯', '奶油蕃茄'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJoyPD8IYFbjQRkt0dtFv5Fqw',
+        searchKeyword: 'MOGU 豬排 咖哩 高雄',
+        socialLinks: [
+          { type: 'LINE', label: '官方 LINE 帳號', url: 'https://lin.ee/z4RPJ3E' }
+        ]
+      },
+      {
+        id: 210,
+        listRank: 26,
+        name: 'FAGO異法餐盒 苓雅店',
+        city: '高雄',
+        district: '高雄市苓雅區',
+        category: '特色料理',
+        subCategory: '異國風味舒肥／直火燒烤健康餐盒',
+        lat: 22.628453,
+        lng: 120.314041,
+        address: '802040高雄市苓雅區尚義里光華一路164號',
+        phone: '0983-159-168',
+        hours: '週一至週五 10:30–19:30；週六、週日公休',
+        rating: 3.2,
+        reviews: 151,
+        priceRange: 'NT$160–270',
+        summary: '主打跨文化香料與直火燒烤手法的健康餐盒專賣，口味涵蓋中藥胡椒燒鳥、法國黑松露牛、馬告與泰式酸辣等選擇。',
+        highlights: ['中藥胡椒燒鳥', '法式黑松露牛', '炙烤智利鮭魚', '日式蔥鹽松阪豬', '海王嫩烤雞胸'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJw4MQLwAFbjQRingRn2x7amA',
+        searchKeyword: 'FAGO 異法餐盒 高雄',
+        socialLinks: [
+          { type: '點餐', label: '線上點餐系統', url: 'https://store.dudooeat.com/order/store/6e6839e1fa2b448ab7eec741ddd2d9a3' },
+          { type: '菜單', label: 'Uber Eats 菜單參考', url: 'https://www.ubereats.com/tw/store/fago-%E7%95%B0%E6%B3%95%E9%A4%90%E7%9B%92-%E8%8B%93%E9%9B%85%E5%BA%97/ujCPrmB7VA63SkUi77AonA' }
+        ]
+      },
+      {
+        id: 211,
+        listRank: 27,
+        name: '小滿早餐-熱河店',
+        city: '高雄',
+        district: '高雄市三民區',
+        category: '義式早午餐',
+        subCategory: '日系復古兩層樓老宅早午餐・手打漢堡・布丁',
+        lat: 22.643254,
+        lng: 120.312305,
+        address: '807高雄市三民區同德里熱河一街55號（近高醫商圈）',
+        phone: '07-322-0608',
+        hours: '週一至三、週五 08:30–14:30；週六日 08:30–15:00；週四公休（現金、寵物友善、無訂位）',
+        rating: 4.7,
+        reviews: 319,
+        priceRange: 'NT$1–200',
+        summary: '原尋早早餐熱河店，保留兩層樓磨石子日系復古童趣老宅空間，主打創意蛋餅、手打漢堡排、日系餐包與高水準焦糖布丁。',
+        highlights: ['小滿漢堡', '調皮搗個蛋皮蛋蛋餅', '鱈魚古早味炒炸醬麵', '義式香香雞日式餐包', '套餐手工焦糖布丁'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJYyIt1AMFbjQRfBmjpVViguQ',
+        searchKeyword: '小滿早餐 熱河店 高雄',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/lookfor1005' },
+          { type: '食記', label: '高雄攻略實吃介紹', url: 'https://khguide.com/kaohsiung-xiaoman-breakfast-rehe-branch-%E5%B0%8F%E6%BB%BF%E6%97%A9%E9%A4%90/' }
+        ]
+      },
+      {
+        id: 212,
+        listRank: 28,
+        name: 'Bobby and Burger',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '義式早午餐',
+        subCategory: '美式手打壓煎 Smashed Burger 餐車・寵物友善',
+        lat: 22.994005,
+        lng: 120.198422,
+        address: '700臺南市中西區安海里正興街11號（另北區大聖堂長榮路四段58巷18號週五六有營業）',
+        phone: '0938-912-230',
+        hours: '正興街餐車週日 14:00–20:00（大聖堂門市週五六 14:00–20:00，實際出沒與時段以 IG 限動為準）',
+        rating: 4.9,
+        reviews: 48,
+        priceRange: 'NT$200–400',
+        summary: '台南人氣美式 Smashed Burger 餐車，使用 100% 純牛肩與牛胸腹自絞手打、高溫鐵板壓煎出焦脆邊緣，搭天然酵母手作漢堡包。',
+        highlights: ['高溫鐵板壓煎牛肉漢堡', '天然酵母手作漢堡麵包', '主廚特調醬料', '脆薯配菜'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJMdPKZQB3bjQR4cU2fov1fog',
+        searchKeyword: 'Bobby and Burger 台南',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@bobbyandburger)', url: 'https://www.instagram.com/bobbyandburger?igsh=MTVyNGgxOXptc2V4YQ==' }
+        ]
+      },
+      {
+        id: 213,
+        listRank: 29,
+        name: '竹潾',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '特色料理',
+        subCategory: '新開幕質感餐酒館・調酒・深夜美食（寵物友善）',
+        lat: 22.9911134,
+        lng: 120.2079085,
+        address: '700臺南市中西區府前路一段122巷98號',
+        phone: '0911-138-875',
+        hours: '週二至四、週日 18:00–02:00；週五、週六 18:00–03:00；週一公休',
+        rating: 5.0,
+        reviews: 16,
+        priceRange: 'NT$400–600',
+        summary: '藏身台南府前路巷弄的新開幕 5.0 ★ 質感小餐館兼餐酒館，調酒與料理都十分用心，營業至凌晨且為寵物友善空間。',
+        highlights: ['特色調酒', '餐酒館手作小點', '咖啡與甜點', '深夜微醺小酌'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJsXGlo8V3bjQR7Yl5HBueWC0',
+        searchKeyword: '竹潾 台南 餐酒館',
+        socialLinks: []
+      },
+      {
+        id: 101,
+        listRank: 30,
+        name: '蝸牛壽司',
+        city: '高雄',
+        district: '高雄市苓雅區',
+        category: '日式咖哩',
+        subCategory: '質感日式料理・握壽司・海鮮丼飯',
+        lat: 22.625252,
+        lng: 120.311751,
+        address: '802高雄市苓雅區林安里民權一路94號（目前僅此一間，無分店）',
+        phone: '07-223-3357',
+        hours: '週四至週二 11:30–14:30、17:30–21:00；週三公休（建議提前訂位，可刷卡）',
+        rating: 4.7,
+        reviews: 1078,
+        priceRange: 'NT$400–1,200',
+        summary: '苓雅區高評價質感日式壽司小店，主打新鮮魚料搭配紅醋飯，提供握壽司、生魚片丼飯、烤魚與限定黑板菜單。',
+        highlights: ['干貝海膽鮭魚卵三色丼', '紅醋飯握壽司', '蝸牛海鮮丼', '當日黑板限定魚料', '安格斯牛丼'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJkzCOVgAFbjQRfSa9zdu0I-k',
+        searchKeyword: '蝸牛壽司 高雄',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/share/1C4w1Jwhqn/?mibextid=wwXIfr' },
+          { type: '食記', label: '跟著尼力吃喝玩樂食記', url: 'https://nellydyu.tw/blog/post/45122658' }
+        ]
+      },
+      {
+        id: 102,
+        listRank: 31,
+        name: '奧瑪烘焙 Auma Bakery 明仁概念店',
+        city: '高雄',
+        district: '高雄市三民區',
+        category: '冰品茶飲',
+        subCategory: '千層可頌蛋塔・手作麵包甜點・Auma Café 內用',
+        lat: 22.660855,
+        lng: 120.313783,
+        address: '807高雄市三民區鼎泰里明仁路23號（河堤社區）',
+        phone: '07-345-7706',
+        hours: '每日 12:30–20:30（明仁店限定 Auma Café 內用區每週四至日開放）',
+        rating: 4.5,
+        reviews: 204,
+        priceRange: 'NT$200–400',
+        summary: '高雄 20 年人氣烘焙品牌於河堤社區打造的全新概念店，除了招牌千層可頌蛋塔與泡芙，並設有明仁店限定 Auma Café 內用空間。',
+        highlights: ['千層可頌蛋塔', '冰心餅乾大泡芙', '明太子炙燒鹹可頌', '蛋沙拉可頌三明治', '巴斯克蛋糕', '羅馬生乳包'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJH_MsNmgFbjQRU9wH0GPS2KY',
+        searchKeyword: '奧瑪烘焙 明仁概念店 高雄',
+        socialLinks: [
+          { type: '官網', label: '奧瑪烘焙官方網站', url: 'https://aumabakery.com/' },
+          { type: '食記', label: '虎麗笑嗨嗨 Auma Café 食記', url: 'https://hoolee.tw/aumacafe/' }
+        ]
+      },
+      {
+        id: 103,
+        listRank: 32,
+        name: '滿湯麵食',
+        city: '高雄',
+        district: '高雄市前金區',
+        category: '特色料理',
+        subCategory: '清燉牛肉麵・雲吞抄手・中式麵食（圭賢愛店）',
+        lat: 22.6294389,
+        lng: 120.2983202,
+        address: '801高雄市前金區青山里瑞源路42號',
+        phone: '0909-711-096',
+        hours: '週二至五 11:00–13:30、16:30–19:00；週六 11:00–13:30；週日一公休（僅收現金，現場候位）',
+        rating: 4.7,
+        reviews: 744,
+        priceRange: 'NT$1–200（麵食約 NT$120–250）',
+        summary: '前金區高人氣文青中式麵館（因 Super Junior 圭賢造訪爆紅），湯頭清爽甘甜、牛肉軟嫩大碗，店內附贈冬瓜檸檬茶暢飲。',
+        highlights: ['上湯清燉牛爆多麵', '上湯清燉牛雙寶麵', '霜降排骨麵', '辣癮抄手', '蔥香乾拌麵', '免費冬瓜檸檬茶'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJu4RzSs4FbjQR1UGAGLk-XBg',
+        searchKeyword: '滿湯麵食 高雄',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/p/%E6%BB%BF%E6%B9%AF%E9%BA%B5%E9%A3%9F-100064324106435/?mibextid=kFxxJD' },
+          { type: '食記', label: 'OpenRice 實吃評價', url: 'https://tw.openrice.com/zh-tw/kaohsiung-pingtung/r-%E6%BB%BF%E6%B9%AF%E9%BA%B5%E9%A3%9F-%E5%89%8D%E9%87%91%E5%8D%80-%E5%8F%B0%E7%81%A3%E6%96%99%E7%90%86-%E6%B2%99%E6%8B%89-r752201' }
+        ]
+      },
+      {
+        id: 1,
+        listRank: 33,
+        name: '串肚肚-高雄店',
+        city: '高雄',
+        district: '高雄市左營區',
+        category: '火鍋燒烤',
+        subCategory: '市井風串燒吃到飽・鍋物・精釀調酒',
+        lat: 22.6628134,
+        lng: 120.3034723,
+        address: '813高雄市左營區新上里博愛二路316號',
+        phone: '07-550-9707',
+        hours: '週一至五 17:00–02:00；週六日 12:00–15:00、17:00–02:00（inline 標示週末午間至 16:00）',
+        rating: 4.7,
+        reviews: 4271,
+        priceRange: 'NT$800–1,000（吃到飽約 NT$698／898 方案）',
+        summary: '巨蛋商圈市井風串燒無限放題，主打原塊肉手工串燒 4 種風味、逾 120 種食材與生啤酒／調酒暢飲，寵物友善。',
+        highlights: ['米血串', '蒜香蛤蠣', '烤雞皮', '青花椒酸菜鍋', '椒鹽炸豬肝', '生食級干貝', '廣島炸牡蠣'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJGU_AYeQFbjQRM2-LWwkMaig',
+        searchKeyword: '串肚肚 高雄',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/profile.php?id=61567654905670' },
+          { type: '訂位', label: 'inline 線上訂位', url: 'https://inline.app/booking/-OLYCMb9b8bqe0IiIVKL:inline-live-3/-OLYCMjVZNkktJIVsIhz' },
+          { type: '食記', label: '跟著尼力吃喝玩樂實測', url: 'https://nellydyu.tw/blog/post/chuandu' }
+        ]
+      },
+      {
+        id: 2,
+        listRank: 34,
+        name: '雙子廚房Twins Kitchen 苓雅店',
+        city: '高雄',
+        district: '高雄市苓雅區',
+        category: '義式早午餐',
+        subCategory: '平價義式料理・義大利麵・全素蔬食',
+        lat: 22.6237161,
+        lng: 120.3179572,
+        address: '802高雄市苓雅區林南里林泉街38巷9弄2號',
+        phone: '0900-518-235',
+        hours: '週一至日 11:00–15:00、17:00–20:30',
+        rating: 4.7,
+        reviews: 143,
+        priceRange: 'NT$1–200（主餐約 NT$150–210）',
+        summary: '文化中心旁巷弄溫馨平價義式餐廳，親子與寵物友善，提供多款義大利麵、燉飯及全素／蔬食選項。',
+        highlights: ['奶油雞肉花椰菜義大利麵', '蒜辣雞肉義大利麵', '清炒蛤蠣義大利麵', '手工羅勒青醬', '全素清炒菇菇麵'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJT_RvE7kFbjQR3OIY-pjSPbA',
+        searchKeyword: '雙子廚房 苓雅 高雄',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@twinskit.2023)', url: 'https://www.instagram.com/twinskit.2023/' },
+          { type: '菜單', label: 'Uber Eats 參考菜單', url: 'https://www.ubereats.com/tw/store/%E9%9B%99%E5%AD%90%E5%BB%9A%E6%88%BF-%E8%8B%93%E9%9B%85%E5%BA%97/SxY9nssyXRaVc0yImSSDWw' }
+        ]
+      },
+      {
+        id: 3,
+        listRank: 35,
+        name: '轉角冰-春品商行',
+        city: '高雄',
+        district: '高雄市新興區',
+        category: '冰品茶飲',
+        subCategory: '日式刨冰・冰果室・平價義大利麵／咖哩',
+        lat: 22.626968,
+        lng: 120.311953,
+        address: '800高雄市新興區五福一路142-2號',
+        phone: '07-223-5803',
+        hours: '週一至五 11:00–21:00；週六日 11:30–21:00',
+        rating: 4.8,
+        reviews: 417,
+        priceRange: 'NT$1–200（日式刨冰 NT$50 起）',
+        summary: '文化中心周邊人氣文青冰店，以 20 多種特調淋醬可任選 1–3 色的彩虹日式刨冰聞名，並兼售豆花、奶凍與主餐。',
+        highlights: ['彩虹三色日式刨冰', '百香果草莓奶茶冰', '手工豆花', '奶凍', '義大利麵與咖哩'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJJU3NhRkFbjQRz9BXKCjVff0',
+        searchKeyword: '轉角冰 春品商行 高雄',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/Chaup.KCC/' },
+          { type: '食記', label: 'Soeasygo 圖文食記', url: 'https://www.soeasygo.com.tw/msly/1778.html' }
+        ]
+      },
+      {
+        id: 4,
+        listRank: 36,
+        name: 'Chaup ! 轉角冰 台南成大店',
+        city: '台南',
+        district: '臺南市東區',
+        category: '冰品茶飲',
+        subCategory: '平價義式料理・日式刨冰・高CP值套餐',
+        lat: 22.9982618,
+        lng: 120.2285103,
+        address: '701014臺南市東區光明街121號',
+        phone: '無電話',
+        hours: '週一/三/四/日 11:30–20:00；週二 16:30–20:00；週五 11:30–14:00；週六公休',
+        rating: 4.5,
+        reviews: 22,
+        priceRange: 'NT$1–200（主食＋飲品＋冰品套餐 NT$150）',
+        summary: '人氣平價排隊冰品義大利麵店插旗台南成大商圈，免服務費無低消，NT$150 套餐深受學生與親子客喜愛。',
+        highlights: ['NT$150 超值套餐', '青醬雞肉義大利麵', '紅醬豬肉義大利麵', '泰奶冰（附三圓）', '芒果冰與奶酪'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJV60WLjt3bjQRVIWQfIvPFPM',
+        searchKeyword: '轉角冰 台南成大店',
+        socialLinks: [
+          { type: '食記', label: '痞客邦新開幕實測食記', url: 'https://little15.pixnet.net/blog/posts/960879133801155485' }
+        ]
+      },
+      {
+        id: 5,
+        listRank: 37,
+        name: '川壽司',
+        city: '高雄',
+        district: '高雄市仁武區',
+        category: '日式咖哩',
+        subCategory: '日式料理・握壽司・生魚片・深夜食堂',
+        lat: 22.6858562,
+        lng: 120.3308068,
+        address: '814高雄市仁武區八卦里八德中路403號',
+        phone: '0936-716-857',
+        hours: '週二至日 17:30–23:00；週一公休（僅收現金，建議預約）',
+        rating: 4.9,
+        reviews: 125,
+        priceRange: 'NT$400–600',
+        summary: '仁武八卦寮高評價深夜食堂型日式料理，空間精巧僅設 1 桌四人座與板前 6 席，食材新鮮口碑極佳。',
+        highlights: ['綜合生魚片拼盤', '日本青甘握壽司', '煙燻鮪魚中腹', '聖代造型小丼飯', '蝦頭鮮魚味噌湯'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJs72ijDsFbjQRk1S-YO0Idm4',
+        searchKeyword: '川壽司 仁武 高雄',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/share/1E5evjgVAx/?mibextid=wwXIfr' },
+          { type: '菜單', label: 'Uber Eats 菜單參考', url: 'https://www.ubereats.com/tw/store/%E5%B7%9D%E5%A3%BD%E5%8F%B8/ByoJLLerU3CFuEvD-tQneA' }
+        ]
+      },
+      {
+        id: 6,
+        listRank: 38,
+        name: '時食序餐館',
+        city: '高雄',
+        district: '高雄市苓雅區',
+        category: '日式咖哩',
+        subCategory: '中日式定食・枯山水造景・寵物友善',
+        lat: 22.6278722,
+        lng: 120.3190635,
+        address: '802高雄市苓雅區凱旋里和平一路166號（近捷運文化中心站）',
+        phone: '07-223-0130',
+        hours: '週五至日 11:00–14:30、17:00–20:30（週一至四公休，建議以 inline 公告為準）',
+        rating: 4.4,
+        reviews: 80,
+        priceRange: 'NT$400–600（成人低消 NT$400＋10%）',
+        summary: '文化中心旁木質米白色調中日式定食餐館，內有枯山水造景，主打國產溫體豬與台東越光米，套餐附小菜與蒸蛋。',
+        highlights: ['醬滷秘香四方肉', '香濃蒜味蝦蝦飯', '黃金八兩炸排骨', '琉璃滑蛋豬排飯', '香濃蒜味炸魷魚', '焦糖蘋果香草布丁'],
+        mapsUrl: 'https://www.google.com/maps/place/%E6%97%B6%E9%A3%9F%E5%BA%8F%E9%A4%90%E9%A6%86/@22.6278771,120.3164886,17z/data=!3m1!4b1!4m6!3m5!1s0x346e054b1e93ae03:0xf18053fc7574d3d3!8m2!3d22.6278722!4d120.3190635!16s%2Fg%2F11zyw2bkyb?entry=ttu',
+        searchKeyword: '時食序餐館 高雄',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@shi.shi.xu)', url: 'https://www.instagram.com/shi.shi.xu?stkn=dWJjcnlqcmN6NmIy' },
+          { type: '訂位', label: 'inline 線上訂位', url: 'https://inline.app/booking/-P1o2tsF1F3hmLKy57lF:inline-live-4/-P1o2u1ChmeG2s8MCqWQ?language=zh-tw' },
+          { type: '食記', label: '小食姬實吃食記', url: 'https://twfoodgirl.com/shishixu/' }
+        ]
+      },
+      {
+        id: 7,
+        listRank: 39,
+        name: '餓八來秋（雞飯）高雄鹽埕店',
+        city: '高雄',
+        district: '高雄市鹽埕區',
+        category: '特色料理',
+        subCategory: '南洋料理・海南雞飯專賣・冰火菠蘿油',
+        lat: 22.6267057,
+        lng: 120.2852997,
+        address: '803高雄市鹽埕區瀨南里大勇路143之1號（另設有左營店：正心街12號2樓）',
+        phone: '0976-117-120',
+        hours: '每日 11:30–19:00（售完為止，不定期公休請看官方 IG）',
+        rating: 4.5,
+        reviews: 72,
+        priceRange: 'NT$200–400（內用海南雞飯約 NT$180）',
+        summary: '自台南巷弄人氣名店跨足高雄，復古南洋文青風格融合貓咪元素，主打去骨滑嫩海南雞腿配雞油泰國長米飯。',
+        highlights: ['海南雞飯（附手工薑蓉與三醬）', '咖椰生吐司', '冰火菠蘿油', '印度拉茶', '凍檸茶', '美祿恐龍'],
+        mapsUrl: 'https://www.google.com/maps/place/%E9%A5%BF%E5%85%AB%E6%9D%A5%E7%A7%8B-%E9%AB%98%E9%9B%84%E7%9B%90%E5%9F%95%E5%BA%97/@22.6267106,120.2827248,17z/data=!3m1!4b1!4m6!3m5!1s0x346e052e4ac6d581:0x1dccd3f4bb228bd3!8m2!3d22.6267057!4d120.2852997!16s%2Fg%2F11ym0nm8kg?entry=ttu',
+        searchKeyword: '餓八來秋 高雄 鹽埕',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@28comenchill_yancheng)', url: 'https://www.instagram.com/28comenchill_yancheng/' },
+          { type: '食記', label: '捲捲和土豆拿鐵食記', url: 'https://nigi33.tw/hungry8/' }
+        ]
+      },
+      {
+        id: 8,
+        listRank: 40,
+        name: '無同麻辣鍋物',
+        city: '高雄',
+        district: '高雄市新興區',
+        category: '火鍋燒烤',
+        subCategory: '輕奢單點麻辣鍋・宵夜・寵物友善',
+        lat: 22.6205264,
+        lng: 120.3022952,
+        address: '800高雄市新興區振華里中山二路472號（近新堀江商圈）',
+        phone: '07-201-3888',
+        hours: '每日 17:30–02:00（營業至凌晨 2 點）',
+        rating: 4.5,
+        reviews: 1768,
+        priceRange: 'NT$600–800（湯頭費 NT$150／人）',
+        summary: '原「聚梧桐」升級改裝的東方摩登輕奢麻辣鍋，不加牛油、以豚骨搭 24 種中藥材熬煮 8 小時，附自助蔬菜吧與酸辣涼粉。',
+        highlights: ['上癮椒麻牛奶湯', '清香無花果鍋', '無骨牛小排', '皮蛋雙椒鮮肉滑', '蒜蝦鮭魚卵雜炊', '黑糖焙茶雪花冰'],
+        mapsUrl: 'https://www.google.com/maps/place/%E6%97%A0%E5%90%8C%E9%BA%BB%E8%BE%A3%E9%94%85%E7%89%A9/@22.6205313,120.2997203,17z/data=!3m2!4b1!5s0x346e04865e091dcb:0xe87972f498114f4e!4m6!3m5!1s0x346e04814f7f0f77:0x30beb5636737ae1d!8m2!3d22.6205264!4d120.3022952!16s%2Fg%2F11b6llz7jd?entry=ttu',
+        searchKeyword: '無同麻辣鍋物 高雄',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/juwutong/' },
+          { type: '食記', label: '高雄美食底對實測', url: 'https://foodwhere.net/wutongpot/' },
+          { type: '食記', label: '虎麗笑嗨嗨食記', url: 'https://hoolee.tw/wutongpot/' }
+        ]
+      },
+      {
+        id: 9,
+        listRank: 41,
+        name: '乳夫煮茶｜乳夫家•喫茶屋',
+        city: '高雄',
+        district: '高雄市前金區',
+        category: '冰品茶飲',
+        subCategory: '各國職人鍋煮奶茶・昭和老屋喫茶屋',
+        lat: 22.6218748,
+        lng: 120.3007532,
+        address: '801高雄市前金區文東里新田路178巷13號（近新堀江）',
+        phone: '0978-222-069',
+        hours: '週一二 15:00–21:00；週五至日 12:00–21:00；週三四公休（內用採預約制；11/25–11/28 及 11/30–12/3 內部整修特休）',
+        rating: 4.9,
+        reviews: 494,
+        priceRange: '外帶飲品 NT$40–120；內用中價位喫茶',
+        summary: '從餐車起家、於新堀江巷弄打造昭和老屋風喫茶屋，主打世界各國職人鍋煮奶茶與預約制聯名豬肉漢堡排、甜點。',
+        highlights: ['緬馬鍋煮奶茶', '暹邏手標泰奶', '港島絲襪奶茶', '巴基斯坦奶茶', '預訂制豬肉漢堡排', '桂花茶凍與巴斯克'],
+        mapsUrl: 'https://www.google.com/maps/place/%E4%B9%B3%E5%A4%AB%E7%85%AE%E8%8C%B6%EF%BD%9C%E4%B9%B3%E5%A4%AB%E5%AE%B6%E2%80%A2%E5%96%AB%E8%8C%B6%E5%B1%8B%EF%BD%9C%E9%80%B1%E4%B8%89%E3%80%81%E5%9B%9B%E5%85%AC%E4%BC%91%EF%BD%9C%E9%AB%98%E9%9B%84%E5%BF%85%E5%96%9D%E9%8D%8B%E7%85%AE%E4%B9%B3%E8%8C%B6/@22.6218797,120.2981783,17z/data=!3m1!4b1!4m6!3m5!1s0x3471e17c9d2168d7:0x2406e77884b460fd!8m2!3d22.6218748!4d120.3007532!16s%2Fg%2F11y3jqxhhh?entry=ttu',
+        searchKeyword: '乳夫煮茶 乳夫家 高雄',
+        socialLinks: [
+          { type: '訂位', label: 'inline 線上預約內用', url: 'https://inline.app/booking/-P5jcTDr8M4j8PcUubJg:inline-live-4/-P5jcUBShHT7Nn69rcgk' },
+          { type: '食記', label: 'Evermind 實喝食記', url: 'https://elvelynjiang.pixnet.net/blog/posts/948514073147426896' }
+        ]
+      },
+      {
+        id: 10,
+        listRank: 42,
+        name: '武廟粉漿蛋餅（不定時公休）',
+        city: '高雄',
+        district: '高雄市苓雅區',
+        category: '特色料理',
+        subCategory: '傳統中式早餐・30年古早味手工粉漿蛋餅',
+        lat: 22.6301107,
+        lng: 120.3320294,
+        address: '802高雄市苓雅區正大里武廟路36號（武廟市場斜對面騎樓）',
+        phone: '0913-750-052',
+        hours: '每日 06:00–10:30（不定時公休，僅收現金）',
+        rating: 4.8,
+        reviews: 36,
+        priceRange: 'NT$1–200（原味蛋餅 NT$25 銅板價）',
+        summary: '傳承 30 年古早味手藝的全手工早餐攤，餅皮軟綿厚實、在地熟客極推，大量訂購需提前 2–3 天聯繫。',
+        highlights: ['原味手工粉漿蛋餅 (NT$25)', '古早味煎餃', '內用外帶皆宜'],
+        mapsUrl: 'https://www.google.com/maps/place/%E6%AD%A6%E5%BA%99%E7%B2%89%E6%B5%86%E8%9B%8B%E9%A5%BC%EF%BC%88%E4%B8%8D%E5%AE%9A%E6%97%B6%E5%85%AC%E4%BC%91/@22.6224839,120.2949088,14z/data=!4m10!1m2!2m1!1z5q2m5buf57KJ5ry_6JuL6aSFIOmrmOmbhOW4guiLk-mbheWNgOatpuW7n-i3rzM26Jmf!3m6!1s0x346e0350fb8480f3:0x55478032a877ecb8!8m2!3d22.6301107!4d120.3320294!16s%2Fg%2F11j0jdlzd8?entry=ttu',
+        searchKeyword: '武廟粉漿蛋餅 高雄',
+        socialLinks: []
+      },
+      {
+        id: 11,
+        listRank: 43,
+        name: '薩奇義式披薩｜6吋個人義式披薩專賣',
+        city: '高雄',
+        district: '高雄市三民區',
+        category: '義式早午餐',
+        subCategory: '6吋個人拿坡里當代披薩・寵物友善',
+        lat: 22.6599346,
+        lng: 120.3173451,
+        address: '807高雄市三民區灣愛里明誠一路800號',
+        phone: '07-310-5600',
+        hours: '週一至三、週五至日 11:30–21:00；週四公休（現金支付，不接受訂位）',
+        rating: 4.6,
+        reviews: 78,
+        priceRange: 'NT$200–400（單點約 NT$190–240）',
+        summary: '主打日義混搭風格 6 吋個人當代披薩，餅皮外層薄脆、內部鬆綿水潤，一個人也能輕鬆完食整顆義式窯烤披薩。',
+        highlights: ['布拉塔番茄生火腿（每日限量）', '夏季松露野菇半熟蛋', '當代佛倫提娜', '當代瑪格麗特', '青龍椒義式沙拉米'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJx7OVCKsFbjQRxuD2gbWRKJs',
+        searchKeyword: '薩奇義式披薩 SUCH IS PIZZA 高雄',
+        socialLinks: [
+          { type: '食記', label: '高雄美食底對實測', url: 'https://foodwhere.net/such-is-pizza/' },
+          { type: '菜單', label: 'Uber Eats 參考菜單', url: 'https://www.ubereats.com/tw/store/suchispizza-%E8%96%A9%E5%A5%87%E7%BE%A9%E5%BC%8F%E6%8A%AB%E8%96%A9/kJBwEnAVW-mCABz4c_umhg' }
+        ]
+      },
+      {
+        id: 12,
+        listRank: 44,
+        name: '日和理想布丁提案-息座',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '冰品茶飲',
+        subCategory: '蝸牛巷老宅半戶外手作布丁專賣',
+        lat: 22.9930679,
+        lng: 120.199603,
+        address: '700臺南市中西區中正路138巷10號（蝸牛巷內）',
+        phone: '無電話（官方 LINE @682tanpb）',
+        hours: '週五 13:00–17:00；週六日 12:00–18:00；週一至四公休（不特定開放請先查公告）',
+        rating: 3.6,
+        reviews: 49,
+        priceRange: '單杯 NT$99 起（僅收現金，現場少量現貨）',
+        summary: '藏身台南蝸牛巷老宅廢墟庭院內的京都風小木屋（戶外自購店），主打天然食材製作的玻璃杯裝實驗理想布丁。',
+        highlights: ['尋蜜鮮奶布丁', '完美土雞蛋布丁', '東京喫茶店純真布丁', '日本和三盆糖布丁', '鹽之花琥珀布丁'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJ6ykOdDV3bjQRPXmEEVaNx78',
+        searchKeyword: '日和理想布丁提案 息座 台南',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@perfectpudding2020)', url: 'https://www.instagram.com/perfectpudding2020' },
+          { type: '官網', label: '日和理想布丁提案官網', url: 'https://www.perfectpudding.tw/' },
+          { type: '食記', label: 'WalkerLand 窩客島食記', url: 'https://www.walkerland.com.tw/article/view/325896' }
+        ]
+      },
+      {
+        id: 14,
+        listRank: 45,
+        name: '太古里 成都串串麻辣鴛鴦鍋',
+        city: '高雄',
+        district: '高雄市苓雅區',
+        category: '火鍋燒烤',
+        subCategory: '四川成都麻辣鍋・串串香・唐朝沉浸式餐廳',
+        lat: 22.6151487,
+        lng: 120.3076887,
+        address: '80241高雄市苓雅區三多三路214-12號（三多商圈）',
+        phone: '07-338-7118',
+        hours: '週一至三 17:30–02:00；週四五 17:30–00:00；週六 11:30–15:00、17:30–23:30；週日 11:30–15:00、17:30–00:00',
+        rating: 4.5,
+        reviews: 365,
+        priceRange: '開放座位單桌低消 NT$1,000（＋10%）',
+        summary: '三多商圈重現唐朝古風街景與卯榫古亭的沉浸式麻辣鍋，漢服服務員提供龍頭長嘴壺加湯表演，麻辣鴨血豆腐無限續。',
+        highlights: ['成都牛油麻辣鍋', '青花椒翡翠鍋', '7秒酒香黑毛肚＆冰鮮鵝腸', '四川麻辣冒豬腦', '成都串串', '四川冰粉'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJXxS7c6YFbjQRRGK4Km-H2c0',
+        searchKeyword: '太古里 成都串串 高雄',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@tai_gu_li)', url: 'https://www.instagram.com/tai_gu_li' },
+          { type: '訂位', label: 'inline 線上訂位', url: 'https://inline.app/booking/-OHa0R5Vi1rL9R4JqXPB:inline-live-3/-OHa0RD1UGyan0i4bdTJ?language=zh-tw' },
+          { type: '食記', label: '愛玩的伊凡實測食記', url: 'https://evantravel.tw/taiguli_chengdu_hotpot/' }
+        ]
+      },
+      {
+        id: 15,
+        listRank: 46,
+        name: '惠飯店',
+        city: '高雄',
+        district: '高雄市三民區',
+        category: '日式咖哩',
+        subCategory: '日式熟成咖哩・昭和復古洋食老屋',
+        lat: 22.641808,
+        lng: 120.3037113,
+        address: '807高雄市三民區達仁里松江街41號（高雄後驛巷弄）',
+        phone: '07-322-0586',
+        hours: '週二至五 11:00–14:30、17:30–20:30；週六日 11:00–20:00；週一公休（預約制，現金支付）',
+        rating: 4.2,
+        reviews: 597,
+        priceRange: 'NT$200–400（低消 NT$150／人，免服務費）',
+        summary: '高雄後站巷弄老屋改建的昭和復古洋食喫茶空間，主打濃郁日式熟成咖哩飯與現炸無骨雞腿唐揚雞。',
+        highlights: ['炸雞塊熟成咖哩飯', '燉牛筋熟成咖哩飯', '熟成咖哩佐炸雞小盤配厚片', '山嵐白醬燉雞佐麵包', '昭和喫茶風布丁'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJtePnPDgFbjQR-G3D5Io1rag',
+        searchKeyword: '惠飯店 高雄 咖哩',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@huihotel)', url: 'https://www.instagram.com/huihotel/' },
+          { type: '訂位', label: 'inline 線上預約', url: 'https://inline.app/booking/-MoE8lKA8jtOpu6bLOi3:inline-live-2/-MoE8lVfHvY-qzhOu20p?language=zh-tw' },
+          { type: '食記', label: '嗨放 HaveFunDay 食記', url: 'https://havefunday.com/taiwan-foods/kaohsiung-foods-10/' }
+        ]
+      },
+      {
+        id: 16,
+        listRank: 47,
+        name: 'Sitlo Saigon 越城 高雄店',
+        city: '高雄',
+        district: '高雄市新興區',
+        category: '特色料理',
+        subCategory: '南越精緻料理・越南河粉・工業風餐酒館',
+        lat: 22.6318041,
+        lng: 120.3026214,
+        address: '800高雄市新興區中山一路130號（捷運美麗島站 4 號出口旁）',
+        phone: '07-236-8108',
+        hours: '週三至日 11:00–14:30、17:00–20:30（14:30–17:00 僅供飲品咖啡）；週一二公休',
+        rating: 4.3,
+        reviews: 64,
+        priceRange: 'NT$200–600（可刷卡／行動支付，採預約制）',
+        summary: '台北大安區人氣南越料理進駐高雄美麗島商圈，挑高工業風空間搭配中央舞台與 DJ 台，白天越式料理、夜晚餐酒館氛圍。',
+        highlights: ['「特 Pho You」3–4人招牌河粉', '青醬炒鳳螺', '奶油蒜頭蝦佐麵包', '香茅烤豬肉', '南越特色撈麵', '抹茶奶蓋椰子飲'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJ9655_U4FbjQR2z_wJ9KXbNs',
+        searchKeyword: 'Sitlo Saigon 越城 高雄',
+        socialLinks: [
+          { type: '食記', label: '捲捲和土豆拿鐵開箱食記', url: 'https://nigi33.tw/sitlo/' }
+        ]
+      },
+      {
+        id: 17,
+        listRank: 48,
+        name: '波粒食事 Poly14 -美式煙燻BBQ專門',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '火鍋燒烤',
+        subCategory: '市場內美式煙燻 BBQ・晚餐與宵夜',
+        lat: 22.9886667,
+        lng: 120.2108785,
+        address: '700臺南市中西區府前路一段31號（復興市場內）',
+        phone: '未公開（以官方社群／LINE 公告為主）',
+        hours: '週五 17:00–21:30；週六日 11:30–21:30；週一至四公休',
+        rating: 4.4,
+        reviews: 158,
+        priceRange: 'NT$200–400（支援 LINE Pay）',
+        summary: '隱身台南復興市場角落的人氣美式煙燻肉品小店，慢火煙燻肉品搭配香料飯與酸黃瓜，超適合晚餐或微醺前覓食。',
+        highlights: ['煙燻鴨胸', '手打豬肉漢堡排', '經典牛頰肉', '台南式燻雞胸', '銷魂黑金滷肉飯'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJp9YcQEJ3bjQRNEm29sF4xRA',
+        searchKeyword: '波粒食事 Poly14 台南',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@polyfourteen)', url: 'https://www.instagram.com/polyfourteen/' },
+          { type: '食記', label: '皮老闆的美食地圖食記', url: 'https://pboss.tw/poly14/' }
+        ]
+      },
+      {
+        id: 18,
+        listRank: 49,
+        name: '拾。輕食 Ten Café & Brunch',
+        city: '高雄',
+        district: '高雄市苓雅區',
+        category: '義式早午餐',
+        subCategory: '歐洲鄉村日雜風早午餐・咖啡與輕食',
+        lat: 22.6208177,
+        lng: 120.3058623,
+        address: '802高雄市苓雅區林森二路85巷10號',
+        phone: '07-811-7280',
+        hours: '週四至一 11:00–18:00（供餐至 17:00，售完提早打烊）；週二三公休（僅收現金，建議訂位）',
+        rating: 4.8,
+        reviews: 226,
+        priceRange: 'NT$200–400',
+        summary: '藏身苓雅巷弄的歐洲鄉村 Zakka 風慢活早午餐，使用波蘭陶餐具與老件佈置，餐點溫馨手作、闆娘親切好客。',
+        highlights: ['義式雞腿排拼盤', '總匯三明治', '南瓜濃湯配職人麵包', '泰式打拋豬', '香煎鯖魚', '伯爵鮮奶茶'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJF1tskAcFbjQRYx3cNSnLMTc',
+        searchKeyword: '拾輕食 Ten Cafe 高雄',
+        socialLinks: [
+          { type: 'LINE', label: '官方 LINE 帳號', url: 'https://lin.ee/g8A6HRM' },
+          { type: '食記', label: '愛食記餐廳頁面', url: 'https://ifoodie.tw/restaurant/65dde1c8927f8005d2eff410-%E6%8B%BE-%E8%BC%95%E9%A3%9F-Ten-Caf-Brunch' }
+        ]
+      },
+      {
+        id: 19,
+        listRank: 50,
+        name: "The Cody's Food Project早午餐",
+        city: '高雄',
+        district: '高雄市苓雅區',
+        category: '義式早午餐',
+        subCategory: '美式義式手作早午餐・開放式廚房',
+        lat: 22.6303476,
+        lng: 120.3282508,
+        address: '802高雄市苓雅區正言里武廟路101巷20號（近捷運五塊厝站）',
+        phone: '07-722-3348',
+        hours: '週一二、週五至日 10:00–16:00（最後點餐 15:00）；週三四公休（每月 25 號開放下月訂位，僅收現金）',
+        rating: 4.7,
+        reviews: 195,
+        priceRange: 'NT$400–600（全單點制，免服務費）',
+        summary: '武廟商圈超人氣文青早午餐，麵包、醬料到寬扁麵皆為主廚手作，更入選 2026 年名廚江振誠「青森週」全台 30 間響應品牌。',
+        highlights: ['松露雙層牛肉漢堡', '美國南方炸雞', '蝦醬手工寬扁麵', '熟成培根早餐盤', '自製薯餅＆櫛瓜薯條', '焦糖布丁'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJdW4RDmgFbjQRfMoxE1zD5TY',
+        searchKeyword: "The Cody's Food Project 高雄",
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@thecodysfoodproject)', url: 'https://www.instagram.com/thecodysfoodproject/' },
+          { type: 'Threads', label: '官方 Threads (@thecodysfoodproject)', url: 'https://www.threads.com/@thecodysfoodproject' },
+          { type: '食記', label: 'bonie 實吃食記', url: 'https://bonie.tw/codys-food-project-brunch-kaohsiung/' }
+        ]
+      },
+      {
+        id: 20,
+        listRank: 51,
+        name: '派諾尼義大利麵',
+        city: '高雄',
+        district: '高雄市三民區',
+        category: '義式早午餐',
+        subCategory: '高CP值平價義大利麵・焗烤・燉飯',
+        lat: 22.63722,
+        lng: 120.3018298,
+        address: '807高雄市三民區港西里中山一路325巷15號（高雄火車站前巷弄）',
+        phone: '07-285-6088',
+        hours: '週一、週三至日 11:30–19:30；週二 11:30–13:00、16:30–19:30（僅收現金）',
+        rating: 4.1,
+        reviews: 1591,
+        priceRange: 'NT$1–200（主餐約 NT$143 起）',
+        summary: '自 2011 年開業至今的高雄火車站巷弄人氣學生愛店，全自助點餐取餐，份量大方且白醬、紅醬濃郁平價。',
+        highlights: ['B22 奶油白醬燻雞', 'A78 茄汁肉醬野菇', 'B11 奶油白醬培根', '青醬起司烤餅', '黃金薯條'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJJ_ggS4sEbjQR0kesLt7PG_Q',
+        searchKeyword: '派諾尼義大利麵 高雄',
+        socialLinks: [
+          { type: 'FB', label: '官方 Facebook 粉專', url: 'https://www.facebook.com/2011Pennoni' },
+          { type: '點餐', label: 'iCHEF 線上菜單', url: 'https://shop.ichefpos.com/store/hADgXRjB/ordering' }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'favorite_food_map_user_state_v1';
+
+    const state = {
+      activeCity: 'all',
+      activeCategory: 'all',
+      visitedFilter: 'all',
+      searchQuery: '',
+      selectedStoreId: null,
+      basemapMode: 'street',
+      userStoreState: {}
+    };
+
+    let storageAvailable = false;
+
+    function detectStorage() {
+      try {
+        const testKey = '__food_map_storage_test__';
+        localStorage.setItem(testKey, '1');
+        localStorage.removeItem(testKey);
+        storageAvailable = true;
+      } catch (e) {
+        storageAvailable = false;
+      }
+    }
+
+    function syncVisitedToHash() {
+      try {
+        const visitedIds = STORES
+          .filter(s => state.userStoreState[s.id] && state.userStoreState[s.id].visited)
+          .map(s => s.id);
+        const newHash = visitedIds.length ? `#v=${visitedIds.join(',')}` : '';
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search + newHash);
+        }
+      } catch (e) {
+        // Ignore hash restrictions inside sandboxed iframes
+      }
+    }
+
+    function loadUserState() {
+      detectStorage();
+      state.userStoreState = {};
+      if (storageAvailable) {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state.userStoreState = parsed;
+            }
+          }
+        } catch (e) {
+          state.userStoreState = {};
+        }
+      }
+      // Merge visited IDs from URL hash (#v=1,201,302) if present
+      try {
+        const hashMatch = String(window.location.hash || '').match(/v=([0-9,]+)/);
+        if (hashMatch && hashMatch[1]) {
+          hashMatch[1].split(',').forEach(rawId => {
+            const id = Number(rawId);
+            if (!Number.isNaN(id)) {
+              if (!state.userStoreState[id]) {
+                state.userStoreState[id] = { visited: true, note: '', customLinks: [] };
+              } else {
+                state.userStoreState[id].visited = true;
+              }
+            }
+          });
+          if (storageAvailable) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.userStoreState));
+          }
+        }
+      } catch (e) {
+        // Ignore invalid hash
+      }
+    }
+
+    function saveUserState() {
+      if (storageAvailable) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.userStoreState));
+        } catch (e) {
+          storageAvailable = false;
+        }
+      }
+      syncVisitedToHash();
+    }
+
+    function openSyncModal() {
+      const modal = document.getElementById('sync-modal');
+      const box = document.getElementById('storage-status-box');
+      if (storageAvailable) {
+        box.className = 'rounded-xl p-3 border bg-emerald-50 border-emerald-200 text-emerald-900 leading-relaxed';
+        box.innerHTML = '<strong>✓ 自動記憶已啟用：</strong>目前瀏覽器支援本機永久儲存，你勾選的「已造訪」、筆記與影片收藏都會自動保留。';
+      } else {
+        box.className = 'rounded-xl p-3 border bg-amber-50 border-amber-200 text-amber-900 leading-relaxed';
+        box.innerHTML = '<strong>⚠️ 目前處於受限內嵌預覽環境：</strong>瀏覽器暫時封鎖了本機儲存（常見於 Google 協作平台內嵌框架）。建議部署至 GitHub Pages 獨立網址開啟即可永久記憶，或點下方先複製備份碼保存。';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closeSyncModal() {
+      const modal = document.getElementById('sync-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function getStoreUserRecord(storeId) {
+      if (!state.userStoreState[storeId]) {
+        state.userStoreState[storeId] = { visited: false, note: '', customLinks: [] };
+      }
+      return state.userStoreState[storeId];
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toastEl = document.getElementById('toast');
+      if (!toastEl) return;
+      toastEl.textContent = message;
+      toastEl.classList.remove('opacity-0');
+      toastEl.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('opacity-100');
+        toastEl.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function copyText(text, successMsg = '已複製地址') {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg = '已複製地址') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('無法自動複製，請手動選取');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function getCleanAddress(address) {
+      return String(address || '').replace(/[（(][^）)]*[）)]/g, '').trim();
+    }
+
+    function extractPlaceId(mapsUrl) {
+      const m = String(mapsUrl || '').match(/place_id:([^&]+)/);
+      return m ? m[1] : '';
+    }
+
+    function buildGoogleMapsNavUrl(store) {
+      const cleanAddr = getCleanAddress(store.address);
+      const placeId = extractPlaceId(store.mapsUrl);
+      const dest = encodeURIComponent(`${store.name} ${cleanAddr}`);
+      let url = `https://www.google.com/maps/dir/?api=1&destination=${dest}`;
+      if (placeId) {
+        url += `&destination_place_id=${encodeURIComponent(placeId)}`;
+      }
+      return url;
+    }
+
+    function buildGoogleMapsPlaceUrl(store) {
+      const cleanAddr = getCleanAddress(store.address);
+      const placeId = extractPlaceId(store.mapsUrl);
+      const query = encodeURIComponent(`${store.name} ${cleanAddr}`);
+      let url = `https://www.google.com/maps/search/?api=1&query=${query}`;
+      if (placeId) {
+        url += `&query_place_id=${encodeURIComponent(placeId)}`;
+      }
+      return url;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Initialize Leaflet Map with keyless ArcGIS MapServer tiles
+    let map;
+    let streetLayer;
+    let satelliteLayer;
+    const markersById = {};
+
+    function initMap() {
+      map = L.map('map', {
+        center: [22.635, 120.312],
+        zoom: 13,
+        zoomControl: true
+      });
+
+      streetLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, OpenStreetMap contributors',
+          maxZoom: 19
+        }
+      );
+
+      satelliteLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
+          maxZoom: 19
+        }
+      );
+
+      streetLayer.addTo(map);
+    }
+
+    function createPinIcon(store, isSelected, isVisited) {
+      const color = CATEGORY_COLORS[store.category] || '#EA580C';
+      const selectedClass = isSelected ? 'is-selected' : '';
+      const visitedBadge = isVisited ? '<span class="visited-dot">✓</span>' : '';
+      return L.divIcon({
+        className: 'custom-leaflet-pin',
+        html: `<div class="store-pin ${selectedClass}" style="background:${color};">${store.listRank}${visitedBadge}</div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        popupAnchor: [0, -18]
+      });
+    }
+
+    function getFilteredStores() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return STORES.filter(store => {
+        if (state.activeCity !== 'all' && store.city !== state.activeCity) return false;
+        if (state.activeCategory !== 'all' && store.category !== state.activeCategory) return false;
+        const rec = getStoreUserRecord(store.id);
+        if (state.visitedFilter === 'visited' && !rec.visited) return false;
+        if (state.visitedFilter === 'unvisited' && rec.visited) return false;
+        if (q) {
+          const haystack = [
+            store.name,
+            store.district,
+            store.address,
+            store.category,
+            store.subCategory,
+            store.summary,
+            store.highlights.join(' ')
+          ].join(' ').toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function updateVisitedCounter() {
+      const visitedTotal = STORES.filter(s => getStoreUserRecord(s.id).visited).length;
+      const el = document.getElementById('visited-count');
+      if (el) el.textContent = String(visitedTotal);
+    }
+
+    function renderMarkers(filteredStores) {
+      Object.values(markersById).forEach(m => map.removeLayer(m));
+      Object.keys(markersById).forEach(k => delete markersById[k]);
+
+      filteredStores.forEach(store => {
+        const isSelected = state.selectedStoreId === store.id;
+        const isVisited = getStoreUserRecord(store.id).visited;
+        const marker = L.marker([store.lat, store.lng], {
+          icon: createPinIcon(store, isSelected, isVisited),
+          zIndexOffset: isSelected ? 800 : 0
+        }).addTo(map);
+
+        marker.bindTooltip(
+          `<div class="text-xs font-semibold">#${store.listRank} ${escapeHtml(store.name)} · ★${store.rating}</div>`,
+          { direction: 'top', offset: [0, -14] }
+        );
+
+        marker.on('click', () => {
+          selectStore(store.id, true);
+        });
+
+        markersById[store.id] = marker;
+      });
+    }
+
+    function renderStoreList(filteredStores) {
+      const listEl = document.getElementById('store-list');
+      const countEl = document.getElementById('visible-count');
+      const resetBtn = document.getElementById('reset-filters-btn');
+
+      if (countEl) countEl.textContent = String(filteredStores.length);
+
+      const isFiltered = state.activeCity !== 'all' || state.activeCategory !== 'all' || state.visitedFilter !== 'all' || state.searchQuery.trim() !== '';
+      if (resetBtn) resetBtn.classList.toggle('hidden', !isFiltered);
+
+      if (!filteredStores.length) {
+        listEl.innerHTML = `
+          <div class="p-8 text-center text-stone-500">
+            <p class="text-sm font-medium text-stone-700">找不到符合條件的店家</p>
+            <p class="text-xs mt-1">請嘗試切換縣市、分類或清除關鍵字</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filteredStores.map(store => {
+        const color = CATEGORY_COLORS[store.category] || '#EA580C';
+        const isSelected = state.selectedStoreId === store.id;
+        const rec = getStoreUserRecord(store.id);
+        const hasOfficialSocial = store.socialLinks.some(l => l.type === 'IG' || l.type === 'Threads');
+        const customCount = (rec.customLinks || []).length;
+
+        return `
+          <div data-store-id="${store.id}"
+               class="store-card p-3.5 cursor-pointer transition hover:bg-orange-50/50 ${isSelected ? 'bg-orange-50/90 border-l-4 border-l-orange-500' : 'border-l-4 border-l-transparent'}">
+            <div class="flex items-start gap-3">
+              <div class="w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 shadow-sm" style="background:${color};">
+                ${store.listRank}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-stone-900 truncate">${escapeHtml(store.name)}</h3>
+                  <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600 shrink-0">
+                    ★ ${store.rating.toFixed(1)}
+                  </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-stone-500">
+                  <span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-700 font-medium">${escapeHtml(store.district.replace('高雄市', '').replace('臺南市', '台南'))}</span>
+                  <span>${escapeHtml(store.category)}</span>
+                  <span>·</span>
+                  <span>${store.reviews.toLocaleString()} 則評論</span>
+                </div>
+                <p class="text-xs text-stone-600 mt-1.5 line-clamp-2 leading-relaxed">${escapeHtml(store.summary)}</p>
+                <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                  ${store.isNew ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-orange-100 text-orange-800 text-[10px] font-bold">NEW 新加入</span>' : ''}
+                  ${rec.visited ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-semibold">✓ 已造訪</span>' : ''}
+                  ${hasOfficialSocial ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-pink-50 text-pink-700 text-[10px] font-semibold">官方 IG/Threads</span>' : ''}
+                  ${customCount > 0 ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-semibold">已收藏 ${customCount} 支影片</span>` : ''}
+                  <span class="text-[10px] text-stone-400 ml-auto">${escapeHtml(store.priceRange.split('（')[0])}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getBadgeStyle(type) {
+      switch (type) {
+        case 'IG': return 'bg-gradient-to-r from-pink-500 to-rose-500 text-white';
+        case 'Threads': return 'bg-stone-900 text-white';
+        case 'FB': return 'bg-blue-600 text-white';
+        case '訂位': return 'bg-emerald-600 text-white';
+        case '食記': return 'bg-amber-100 text-amber-900 border border-amber-200';
+        case 'YouTube': return 'bg-red-600 text-white';
+        default: return 'bg-stone-100 text-stone-800 border border-stone-200';
+      }
+    }
+
+    function renderDetailDrawer(store) {
+      const drawer = document.getElementById('detail-drawer');
+      const rankBadge = document.getElementById('drawer-rank-badge');
+      const catBadge = document.getElementById('drawer-category-badge');
+      const content = document.getElementById('drawer-content');
+
+      if (!store) {
+        drawer.classList.add('drawer-hidden');
+        drawer.classList.remove('drawer-enter');
+        return;
+      }
+
+      const color = CATEGORY_COLORS[store.category] || '#EA580C';
+      const rec = getStoreUserRecord(store.id);
+      const qEncoded = encodeURIComponent(store.searchKeyword);
+      const igSearchUrl = `https://www.instagram.com/explore/search/keyword/?q=${qEncoded}`;
+      const threadsSearchUrl = `https://www.threads.com/search?q=${qEncoded}&serp_type=default`;
+      const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(store.searchKeyword + ' 美食')}`;
+      const navUrl = buildGoogleMapsNavUrl(store);
+      const placeUrl = buildGoogleMapsPlaceUrl(store);
+
+      rankBadge.textContent = `清單 #${store.listRank}`;
+      rankBadge.style.backgroundColor = color;
+      catBadge.textContent = `${store.city}・${store.category}`;
+
+      const verifiedLinksHtml = store.socialLinks.length
+        ? store.socialLinks.map(link => `
+            <a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer"
+               class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-stone-200 hover:border-orange-300 hover:bg-orange-50/40 transition group">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${getBadgeStyle(link.type)}">${escapeHtml(link.type)}</span>
+                <span class="text-xs font-medium text-stone-800 truncate group-hover:text-orange-700">${escapeHtml(link.label)}</span>
+              </div>
+              <i data-lucide="external-link" class="w-3.5 h-3.5 text-stone-400 group-hover:text-orange-600 shrink-0"></i>
+            </a>
+          `).join('')
+        : '<p class="text-xs text-stone-500">此店家於公開搜尋無官方粉專或專文食記，可使用下方按鈕直接搜尋最新 Reels／Threads 貼文。</p>';
+
+      const customLinksHtml = (rec.customLinks || []).length
+        ? rec.customLinks.map((item, idx) => `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-50/70 border border-indigo-100">
+              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${getBadgeStyle(item.platform)}">${escapeHtml(item.platform)}</span>
+                <span class="text-xs font-medium text-indigo-950 truncate hover:underline">${escapeHtml(item.label || item.url)}</span>
+              </a>
+              <button type="button" data-delete-link-idx="${idx}" class="delete-custom-link-btn p-1 rounded text-stone-400 hover:text-red-600 hover:bg-red-50 transition" aria-label="刪除此收藏連結">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `).join('')
+        : '';
+
+      content.innerHTML = `
+        <div>
+          <div class="flex items-start justify-between gap-2">
+            <h2 class="text-lg font-bold text-stone-900 leading-snug">${escapeHtml(store.name)}</h2>
+            <button id="drawer-visited-btn" type="button"
+                    class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${rec.visited ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-stone-700 border-stone-300 hover:border-emerald-500 hover:text-emerald-700'}">
+              <i data-lucide="${rec.visited ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5"></i>
+              <span>${rec.visited ? '已造訪' : '標記造訪'}</span>
+            </button>
+          </div>
+          <p class="text-xs text-stone-500 mt-1">${escapeHtml(store.subCategory)}</p>
+          <div class="flex flex-wrap items-center gap-2 mt-2.5">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+              ★ ${store.rating.toFixed(1)} <span class="font-normal text-amber-700">(${store.reviews.toLocaleString()} 則)</span>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-xs font-medium">
+              ${escapeHtml(store.priceRange)}
+            </span>
+          </div>
+        </div>
+
+        <!-- Core Info Card -->
+        <div class="rounded-xl bg-stone-50 border border-stone-200 p-3 space-y-2.5 text-xs">
+          <div class="flex items-start gap-2">
+            <i data-lucide="map-pin" class="w-4 h-4 text-orange-600 shrink-0 mt-0.5"></i>
+            <div class="flex-1 min-w-0">
+              <p class="text-stone-800 font-medium break-words">${escapeHtml(store.address)}</p>
+              <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                <button id="copy-address-btn" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-stone-200 hover:border-orange-300 text-stone-700 font-medium transition">
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                  <span>複製地址</span>
+                </button>
+                <a href="${escapeHtml(navUrl)}" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-orange-600 hover:bg-orange-700 text-white font-medium transition">
+                  <i data-lucide="navigation" class="w-3 h-3"></i>
+                  <span>Google 地圖導航</span>
+                </a>
+                <a href="${escapeHtml(placeUrl)}" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-stone-200 hover:border-orange-300 text-stone-700 font-medium transition">
+                  <i data-lucide="map-pinned" class="w-3 h-3"></i>
+                  <span>看地標與評論</span>
+                </a>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-start gap-2 pt-2 border-t border-stone-200/70">
+            <i data-lucide="clock" class="w-4 h-4 text-stone-500 shrink-0 mt-0.5"></i>
+            <p class="text-stone-700 leading-relaxed">${escapeHtml(store.hours)}</p>
+          </div>
+          <div class="flex items-center gap-2 pt-2 border-t border-stone-200/70">
+            <i data-lucide="phone" class="w-4 h-4 text-stone-500 shrink-0"></i>
+            <p class="text-stone-700 font-medium">${escapeHtml(store.phone)}</p>
+          </div>
+        </div>
+
+        <!-- Highlights -->
+        <div>
+          <h3 class="text-xs font-bold text-stone-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <i data-lucide="utensils" class="w-3.5 h-3.5 text-orange-600"></i>
+            <span>招牌必點與店家特色</span>
+          </h3>
+          <p class="text-xs text-stone-600 leading-relaxed mb-2.5">${escapeHtml(store.summary)}</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${store.highlights.map(item => `
+              <span class="px-2 py-1 rounded-lg bg-orange-50 border border-orange-100 text-orange-900 text-[11px] font-medium">${escapeHtml(item)}</span>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- IG / Threads Video & Social Hub -->
+        <div class="rounded-xl border border-pink-200/80 bg-gradient-to-b from-pink-50/40 to-white p-3.5 space-y-3">
+          <div>
+            <h3 class="text-xs font-bold text-stone-900 flex items-center gap-1.5">
+              <i data-lucide="clapperboard" class="w-4 h-4 text-pink-600"></i>
+              <span>IG／Threads 影音與食記專區</span>
+            </h3>
+            <p class="text-[11px] text-stone-500 mt-1 leading-relaxed">
+              因 IG／Threads 單篇 Reels 影片受登入牆限制無法直接外部索引，已附上已驗證之官方帳號與食記，並提供一鍵直達搜尋該店最新影片：
+            </p>
+          </div>
+
+          <!-- 1-Click Video Search Launchers -->
+          <div class="grid grid-cols-3 gap-1.5">
+            <a href="${igSearchUrl}" target="_blank" rel="noopener noreferrer"
+               class="flex flex-col items-center justify-center gap-1 py-2 px-1.5 rounded-xl bg-gradient-to-br from-pink-500 to-rose-500 hover:opacity-95 text-white text-[11px] font-semibold text-center shadow-sm transition">
+              <i data-lucide="instagram" class="w-4 h-4"></i>
+              <span>搜 IG 影片</span>
+            </a>
+            <a href="${threadsSearchUrl}" target="_blank" rel="noopener noreferrer"
+               class="flex flex-col items-center justify-center gap-1 py-2 px-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-[11px] font-semibold text-center shadow-sm transition">
+              <i data-lucide="at-sign" class="w-4 h-4"></i>
+              <span>搜 Threads</span>
+            </a>
+            <a href="${ytSearchUrl}" target="_blank" rel="noopener noreferrer"
+               class="flex flex-col items-center justify-center gap-1 py-2 px-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold text-center shadow-sm transition">
+              <i data-lucide="play-circle" class="w-4 h-4"></i>
+              <span>搜 YT 短片</span>
+            </a>
+          </div>
+
+          <!-- Verified Official & Review Links -->
+          <div class="space-y-1.5">
+            <p class="text-[11px] font-semibold text-stone-600">已驗證官方社群與實測食記</p>
+            ${verifiedLinksHtml}
+          </div>
+
+          <!-- Personal Video Bookmark Form -->
+          <div class="pt-2.5 border-t border-pink-100 space-y-2">
+            <p class="text-[11px] font-semibold text-stone-700">收藏我找到的 IG Reels／Threads 影片連結</p>
+            ${customLinksHtml ? `<div class="space-y-1.5">${customLinksHtml}</div>` : ''}
+            <form id="add-link-form" class="space-y-1.5">
+              <div class="flex gap-1.5">
+                <select id="custom-link-platform" class="px-2 py-1.5 text-xs rounded-lg border border-stone-200 bg-white text-stone-700 outline-none focus:border-pink-400">
+                  <option value="IG">IG Reels</option>
+                  <option value="Threads">Threads</option>
+                  <option value="YouTube">YouTube</option>
+                </select>
+                <input id="custom-link-label" type="text" placeholder="標題備註（例：必點松露漢堡）"
+                       class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg border border-stone-200 bg-white outline-none focus:border-pink-400" />
+              </div>
+              <div class="flex gap-1.5">
+                <input id="custom-link-url" type="url" required placeholder="貼上 https://www.instagram.com/reel/... 或 threads 網址"
+                       class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg border border-stone-200 bg-white outline-none focus:border-pink-400" />
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-700 text-white text-xs font-semibold shrink-0 transition">
+                  收藏
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Personal Memo -->
+        <div>
+          <label for="personal-note-input" class="text-xs font-bold text-stone-900 mb-1.5 flex items-center gap-1.5">
+            <i data-lucide="notebook-pen" class="w-3.5 h-3.5 text-stone-600"></i>
+            <span>我的探店筆記</span>
+          </label>
+          <textarea id="personal-note-input" rows="2" placeholder="記錄想點的菜色、訂位時間或心得（自動儲存於瀏覽器）..."
+                    class="w-full p-2.5 text-xs rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-orange-400 outline-none resize-none transition">${escapeHtml(rec.note || '')}</textarea>
+        </div>
+      `;
+
+      drawer.classList.remove('drawer-hidden');
+      drawer.classList.add('drawer-enter');
+
+      if (window.lucide) window.lucide.createIcons();
+
+      // Bind drawer dynamic controls
+      const copyBtn = document.getElementById('copy-address-btn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => copyText(getCleanAddress(store.address)));
+      }
+
+      const visitedBtn = document.getElementById('drawer-visited-btn');
+      if (visitedBtn) {
+        visitedBtn.addEventListener('click', () => {
+          rec.visited = !rec.visited;
+          saveUserState();
+          updateVisitedCounter();
+          renderAll(false);
+          renderDetailDrawer(store);
+          showToast(rec.visited ? `已將「${store.name}」標記為已造訪` : '已取消造訪標記');
+        });
+      }
+
+      const noteInput = document.getElementById('personal-note-input');
+      if (noteInput) {
+        noteInput.addEventListener('input', (e) => {
+          rec.note = e.target.value;
+          saveUserState();
+        });
+      }
+
+      const addLinkForm = document.getElementById('add-link-form');
+      if (addLinkForm) {
+        addLinkForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const platform = document.getElementById('custom-link-platform').value;
+          const label = document.getElementById('custom-link-label').value.trim();
+          const url = document.getElementById('custom-link-url').value.trim();
+          if (!url || !/^https?:\/\//i.test(url)) {
+            showToast('請輸入以 https:// 開頭的有效網址');
+            return;
+          }
+          rec.customLinks = rec.customLinks || [];
+          rec.customLinks.push({ platform, label: label || `${platform} 介紹影片`, url });
+          saveUserState();
+          renderAll(false);
+          renderDetailDrawer(store);
+          showToast('已收藏影片連結');
+        });
+      }
+
+      content.querySelectorAll('.delete-custom-link-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-delete-link-idx'));
+          if (!Number.isNaN(idx) && rec.customLinks) {
+            rec.customLinks.splice(idx, 1);
+            saveUserState();
+            renderAll(false);
+            renderDetailDrawer(store);
+            showToast('已移除該收藏連結');
+          }
+        });
+      });
+    }
+
+    function selectStore(storeId, flyToStore = true) {
+      state.selectedStoreId = storeId;
+      const store = STORES.find(s => s.id === storeId) || null;
+      renderAll(false);
+      renderDetailDrawer(store);
+      if (store && flyToStore && map) {
+        map.flyTo([store.lat, store.lng], 16, { duration: 0.65 });
+      }
+    }
+
+    function fitBoundsToStores(stores) {
+      if (!map || !stores.length) return;
+      if (stores.length === 1) {
+        map.flyTo([stores[0].lat, stores[0].lng], 15, { duration: 0.6 });
+        return;
+      }
+      const bounds = L.latLngBounds(stores.map(s => [s.lat, s.lng]));
+      map.fitBounds(bounds, { padding: [48, 48], maxZoom: 14 });
+    }
+
+    function renderAll(shouldFitBounds = false) {
+      const filtered = getFilteredStores();
+      renderStoreList(filtered);
+      renderMarkers(filtered);
+      if (shouldFitBounds && filtered.length) {
+        fitBoundsToStores(filtered);
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function syncFilterStyles() {
+      document.querySelectorAll('.city-btn').forEach(btn => {
+        const active = btn.getAttribute('data-city') === state.activeCity;
+        btn.className = active
+          ? 'city-btn px-2.5 py-1.5 rounded-lg bg-white text-stone-900 shadow-sm font-semibold transition'
+          : 'city-btn px-2.5 py-1.5 rounded-lg text-stone-600 hover:text-stone-900 transition';
+      });
+
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const active = btn.getAttribute('data-cat') === state.activeCategory;
+        btn.className = active
+          ? 'cat-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-900 text-white transition'
+          : 'cat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-stone-200 text-stone-700 hover:border-orange-300 transition';
+      });
+    }
+
+    // Random Food Picker Logic
+    let pickerInterval = null;
+    let pickerTimeout = null;
+    let pickerRolling = false;
+    let pickerWinner = null;
+    let lastPickedId = null;
+
+    function getPickerPool() {
+      const scope = document.getElementById('picker-scope').value;
+      const unvisitedOnly = document.getElementById('picker-unvisited-only').checked;
+      let pool = [];
+      if (scope === 'filtered') {
+        pool = getFilteredStores();
+      } else if (scope === 'all') {
+        pool = STORES.slice();
+      } else {
+        pool = STORES.filter(s => s.city === scope);
+      }
+      if (unvisitedOnly) {
+        pool = pool.filter(s => !getStoreUserRecord(s.id).visited);
+      }
+      return pool;
+    }
+
+    function updatePickerPoolUI() {
+      const pool = getPickerPool();
+      const countEl = document.getElementById('picker-pool-count');
+      const rollBtn = document.getElementById('picker-roll-btn');
+      if (countEl) countEl.textContent = String(pool.length);
+      if (rollBtn && !pickerRolling) {
+        rollBtn.disabled = pool.length === 0;
+      }
+    }
+
+    function clearPickerTimers() {
+      if (pickerInterval) {
+        clearInterval(pickerInterval);
+        pickerInterval = null;
+      }
+      if (pickerTimeout) {
+        clearTimeout(pickerTimeout);
+        pickerTimeout = null;
+      }
+    }
+
+    function openPickerModal() {
+      const modal = document.getElementById('picker-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      updatePickerPoolUI();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closePickerModal() {
+      clearPickerTimers();
+      pickerRolling = false;
+      const modal = document.getElementById('picker-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      const rollBtn = document.getElementById('picker-roll-btn');
+      if (rollBtn) rollBtn.disabled = false;
+    }
+
+    function startRandomPick() {
+      const pool = getPickerPool();
+      if (!pool.length) {
+        showToast('目前抽籤池沒有符合的店家，請放寬條件');
+        return;
+      }
+      clearPickerTimers();
+      pickerRolling = true;
+      pickerWinner = null;
+
+      const rollBtn = document.getElementById('picker-roll-btn');
+      const rollBtnText = document.getElementById('picker-roll-btn-text');
+      const goBtn = document.getElementById('picker-go-btn');
+      const statusBadge = document.getElementById('picker-status-badge');
+      const idleView = document.getElementById('picker-idle-view');
+      const rollingView = document.getElementById('picker-rolling-view');
+      const resultView = document.getElementById('picker-result-view');
+      const stage = document.getElementById('picker-stage');
+
+      rollBtn.disabled = true;
+      rollBtnText.textContent = '抽籤中...';
+      goBtn.classList.add('hidden');
+      statusBadge.classList.add('hidden');
+      idleView.classList.add('hidden');
+      resultView.classList.add('hidden');
+      rollingView.classList.remove('hidden');
+      stage.className = 'rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50/70 p-5 text-center min-h-[168px] flex flex-col items-center justify-center transition';
+
+      const rollCat = document.getElementById('picker-roll-cat');
+      const rollName = document.getElementById('picker-roll-name');
+      const rollDist = document.getElementById('picker-roll-dist');
+
+      let ticks = 0;
+      pickerInterval = setInterval(() => {
+        const sample = pool[Math.floor(Math.random() * pool.length)];
+        rollCat.textContent = `${sample.city}・${sample.category}`;
+        rollName.textContent = sample.name;
+        rollDist.textContent = `${sample.district} · ★ ${sample.rating.toFixed(1)}`;
+        ticks += 1;
+      }, 75);
+
+      pickerTimeout = setTimeout(() => {
+        clearPickerTimers();
+        let candidates = pool;
+        if (pool.length > 1 && lastPickedId !== null) {
+          candidates = pool.filter(s => s.id !== lastPickedId);
+        }
+        const winner = candidates[Math.floor(Math.random() * candidates.length)];
+        pickerWinner = winner;
+        lastPickedId = winner.id;
+        pickerRolling = false;
+
+        rollingView.classList.add('hidden');
+        resultView.classList.remove('hidden');
+        statusBadge.classList.remove('hidden');
+        goBtn.classList.remove('hidden');
+        rollBtn.disabled = false;
+        rollBtnText.textContent = '再抽一次';
+        stage.className = 'rounded-2xl border-2 border-orange-400 bg-gradient-to-br from-orange-50 to-amber-50/70 p-4 text-left min-h-[168px] flex flex-col justify-center shadow-inner transition';
+
+        const rankEl = document.getElementById('picker-res-rank');
+        rankEl.textContent = `#${winner.listRank}`;
+        rankEl.style.backgroundColor = CATEGORY_COLORS[winner.category] || '#EA580C';
+        document.getElementById('picker-res-dist').textContent = winner.district;
+        document.getElementById('picker-res-cat').textContent = `· ${winner.category}`;
+        document.getElementById('picker-res-name').textContent = winner.name;
+        document.getElementById('picker-res-rating').textContent = `★ ${winner.rating.toFixed(1)}`;
+        document.getElementById('picker-res-price').textContent = `${winner.priceRange}｜${winner.hours.split('（')[0]}`;
+        document.getElementById('picker-res-tags').innerHTML = winner.highlights.slice(0, 4).map(h =>
+          `<span class="px-2 py-0.5 rounded-md bg-white border border-orange-200 text-orange-900 text-[11px] font-medium">${escapeHtml(h)}</span>`
+        ).join('');
+
+        if (window.lucide) window.lucide.createIcons();
+      }, 1250);
+    }
+
+    function bindEvents() {
+      // Sidebar delegation
+      document.getElementById('store-list').addEventListener('click', (e) => {
+        const card = e.target.closest('.store-card');
+        if (!card) return;
+        const id = Number(card.getAttribute('data-store-id'));
+        if (!Number.isNaN(id)) selectStore(id, true);
+      });
+
+      // City filters
+      document.getElementById('city-filters').addEventListener('click', (e) => {
+        const btn = e.target.closest('.city-btn');
+        if (!btn) return;
+        state.activeCity = btn.getAttribute('data-city');
+        syncFilterStyles();
+        renderAll(true);
+      });
+
+      // Category filters
+      document.getElementById('category-filters').addEventListener('click', (e) => {
+        const btn = e.target.closest('.cat-btn');
+        if (!btn) return;
+        state.activeCategory = btn.getAttribute('data-cat');
+        syncFilterStyles();
+        renderAll(true);
+      });
+
+      // Visited filter
+      document.getElementById('visited-filter').addEventListener('change', (e) => {
+        state.visitedFilter = e.target.value;
+        renderAll(true);
+      });
+
+      // Search input
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+        renderAll(false);
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderAll(false);
+      });
+
+      // Reset all filters
+      document.getElementById('reset-filters-btn').addEventListener('click', () => {
+        state.activeCity = 'all';
+        state.activeCategory = 'all';
+        state.visitedFilter = 'all';
+        state.searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        document.getElementById('visited-filter').value = 'all';
+        syncFilterStyles();
+        renderAll(true);
+      });
+
+      // Drawer close
+      document.getElementById('close-drawer-btn').addEventListener('click', () => {
+        state.selectedStoreId = null;
+        renderDetailDrawer(null);
+        renderAll(false);
+      });
+
+      // Floating map view controls
+      document.getElementById('view-kaohsiung-btn').addEventListener('click', () => {
+        fitBoundsToStores(STORES.filter(s => s.city === '高雄'));
+      });
+      document.getElementById('view-tainan-btn').addEventListener('click', () => {
+        fitBoundsToStores(STORES.filter(s => s.city === '台南'));
+      });
+      document.getElementById('view-all-btn').addEventListener('click', () => {
+        fitBoundsToStores(STORES);
+      });
+      document.getElementById('toggle-basemap-btn').addEventListener('click', () => {
+        const label = document.getElementById('basemap-label');
+        if (state.basemapMode === 'street') {
+          map.removeLayer(streetLayer);
+          satelliteLayer.addTo(map);
+          state.basemapMode = 'satellite';
+          label.textContent = '街道圖';
+        } else {
+          map.removeLayer(satelliteLayer);
+          streetLayer.addTo(map);
+          state.basemapMode = 'street';
+          label.textContent = '衛星圖';
+        }
+      });
+
+      // Random Picker controls
+      document.getElementById('open-picker-btn').addEventListener('click', openPickerModal);
+      document.getElementById('close-picker-btn').addEventListener('click', closePickerModal);
+      document.getElementById('picker-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'picker-modal') closePickerModal();
+      });
+      document.getElementById('picker-scope').addEventListener('change', updatePickerPoolUI);
+      document.getElementById('picker-unvisited-only').addEventListener('change', updatePickerPoolUI);
+      document.getElementById('picker-roll-btn').addEventListener('click', startRandomPick);
+      document.getElementById('picker-go-btn').addEventListener('click', () => {
+        if (!pickerWinner) return;
+        const targetId = pickerWinner.id;
+        closePickerModal();
+        // Ensure target store is visible if current filter hides it
+        const visibleIds = getFilteredStores().map(s => s.id);
+        if (!visibleIds.includes(targetId)) {
+          state.activeCity = 'all';
+          state.activeCategory = 'all';
+          state.visitedFilter = 'all';
+          state.searchQuery = '';
+          document.getElementById('search-input').value = '';
+          document.getElementById('clear-search-btn').classList.add('hidden');
+          document.getElementById('visited-filter').value = 'all';
+          syncFilterStyles();
+        }
+        selectStore(targetId, true);
+      });
+
+      // Backup & Sync Modal controls
+      document.getElementById('open-sync-btn').addEventListener('click', openSyncModal);
+      document.getElementById('close-sync-btn').addEventListener('click', closeSyncModal);
+      document.getElementById('sync-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'sync-modal') closeSyncModal();
+      });
+      document.getElementById('copy-sync-url-btn').addEventListener('click', () => {
+        syncVisitedToHash();
+        const visitedIds = STORES.filter(s => getStoreUserRecord(s.id).visited).map(s => s.id);
+        const base = window.location.href.split('#')[0];
+        const shareUrl = visitedIds.length ? `${base}#v=${visitedIds.join(',')}` : base;
+        copyText(shareUrl, '已複製含造訪紀錄的網址');
+      });
+      document.getElementById('copy-backup-code-btn').addEventListener('click', () => {
+        copyText(JSON.stringify(state.userStoreState), '已複製備份碼');
+      });
+      document.getElementById('export-backup-btn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.userStoreState, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'food-map-backup.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已下載紀錄備份檔');
+      });
+      document.getElementById('import-backup-btn').addEventListener('click', () => {
+        const raw = document.getElementById('import-backup-input').value.trim();
+        if (!raw) {
+          showToast('請先貼上備份碼');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
+          state.userStoreState = parsed;
+          saveUserState();
+          updateVisitedCounter();
+          renderAll(false);
+          if (state.selectedStoreId !== null) {
+            const currentStore = STORES.find(s => s.id === state.selectedStoreId);
+            if (currentStore) renderDetailDrawer(currentStore);
+          }
+          document.getElementById('import-backup-input').value = '';
+          closeSyncModal();
+          showToast('已成功還原造訪紀錄與筆記！');
+        } catch (err) {
+          showToast('備份碼格式不正確，請確認完整貼上');
+        }
+      });
+
+      // Escape key closes modal or drawer
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const syncModal = document.getElementById('sync-modal');
+          if (syncModal && !syncModal.classList.contains('hidden')) {
+            closeSyncModal();
+            return;
+          }
+          const modal = document.getElementById('picker-modal');
+          if (modal && !modal.classList.contains('hidden')) {
+            closePickerModal();
+            return;
+          }
+          if (state.selectedStoreId !== null) {
+            state.selectedStoreId = null;
+            renderDetailDrawer(null);
+            renderAll(false);
+          }
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadUserState();
+      initMap();
+      bindEvents();
+      updateVisitedCounter();
+      renderAll(false);
+      // Default focus on Kaohsiung (16 of 19 stores) so streets & pins are immediately legible
+      fitBoundsToStores(STORES.filter(s => s.city === '高雄'));
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
