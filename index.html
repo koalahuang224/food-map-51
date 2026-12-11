@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>我的近期愛店美食地圖｜高雄・台南 51 間精選</title>
+  <title>我的近期愛店美食地圖｜高雄・台南 56 間精選</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -100,7 +100,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-bold text-stone-900 truncate">我的近期愛店美食地圖</h1>
-          <p class="text-xs text-stone-500 truncate">取自 Google 地圖「喜愛的地點」最新 51 間營業中美食店家（高雄 32・台南 19）</p>
+          <p class="text-xs text-stone-500 truncate">取自 Google 地圖「喜愛的地點」最新 56 間營業中美食店家（高雄 32・台南 24）</p>
         </div>
       </div>
 
@@ -113,7 +113,7 @@
         <button id="open-sync-btn" type="button" title="查看自動儲存狀態、匯出或還原造訪紀錄"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold transition">
           <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
-          <span>已造訪 <span id="visited-count">0</span> / 51</span>
+          <span>已造訪 <span id="visited-count">0</span> / 56</span>
           <i data-lucide="save" class="w-3 h-3 text-emerald-600/80 ml-0.5"></i>
         </button>
         <a href="https://maps.app.goo.gl/NH9NfXZqaHQVGKfk8" target="_blank" rel="noopener noreferrer"
@@ -138,9 +138,9 @@
 
       <!-- City Filter -->
       <div id="city-filters" class="inline-flex rounded-xl bg-stone-100 p-0.5 text-xs font-medium">
-        <button type="button" data-city="all" class="city-btn px-2.5 py-1.5 rounded-lg bg-white text-stone-900 shadow-sm transition">全部 (51)</button>
+        <button type="button" data-city="all" class="city-btn px-2.5 py-1.5 rounded-lg bg-white text-stone-900 shadow-sm transition">全部 (56)</button>
         <button type="button" data-city="高雄" class="city-btn px-2.5 py-1.5 rounded-lg text-stone-600 hover:text-stone-900 transition">高雄 (32)</button>
-        <button type="button" data-city="台南" class="city-btn px-2.5 py-1.5 rounded-lg text-stone-600 hover:text-stone-900 transition">台南 (19)</button>
+        <button type="button" data-city="台南" class="city-btn px-2.5 py-1.5 rounded-lg text-stone-600 hover:text-stone-900 transition">台南 (24)</button>
       </div>
 
       <!-- Visited Filter -->
@@ -167,7 +167,7 @@
     <!-- Left Store List -->
     <section class="lg:col-span-4 xl:col-span-4 flex flex-col bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden order-2 lg:order-1 mt-3 lg:mt-0 lg:h-[calc(100vh-148px)]">
       <div class="px-4 py-2.5 border-b border-stone-100 flex items-center justify-between bg-stone-50/70">
-        <span class="text-xs font-semibold text-stone-600">顯示 <strong id="visible-count" class="text-stone-900">51</strong> 間店家（依清單新舊排序）</span>
+        <span class="text-xs font-semibold text-stone-600">顯示 <strong id="visible-count" class="text-stone-900">56</strong> 間店家（依清單新舊排序）</span>
         <button id="reset-filters-btn" type="button" class="text-xs text-orange-600 hover:text-orange-700 font-medium hidden">重設篩選</button>
       </div>
       <div id="store-list" class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-stone-100 max-h-[520px] lg:max-h-none">
@@ -255,8 +255,8 @@
             <select id="picker-scope" class="w-full px-2.5 py-1.5 text-xs font-medium rounded-xl border border-stone-200 bg-stone-50 text-stone-800 outline-none focus:border-orange-400">
               <option value="filtered">依目前地圖篩選</option>
               <option value="高雄">全高雄（32 間）</option>
-              <option value="台南">全台南（19 間）</option>
-              <option value="all">全部愛店（51 間）</option>
+              <option value="台南">全台南（24 間）</option>
+              <option value="all">全部愛店（56 間）</option>
             </select>
           </div>
           <div class="flex items-end">
@@ -268,7 +268,7 @@
         </div>
 
         <div class="flex items-center justify-between text-xs text-stone-500">
-          <span>目前抽籤池：<strong id="picker-pool-count" class="text-stone-900">51</strong> 間候選店家</span>
+          <span>目前抽籤池：<strong id="picker-pool-count" class="text-stone-900">56</strong> 間候選店家</span>
           <span id="picker-status-badge" class="hidden px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[11px] font-bold">抽中結果</span>
         </div>
 
@@ -395,9 +395,133 @@
 
     const STORES = [
       {
-        id: 401,
+        id: 501,
         listRank: 1,
         isNew: true,
+        name: '來日方茶 - 府前店',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '冰品茶飲',
+        subCategory: '烏龍茶葉專賣手搖飲・鹹甜奶蓋・400沫咖啡',
+        lat: 22.990127,
+        lng: 120.198264,
+        address: '700臺南市中西區小西門里府前路一段419號',
+        phone: '0968-097-539',
+        hours: '每日 09:00–21:00',
+        rating: 4.0,
+        reviews: 452,
+        priceRange: 'NT$1–200',
+        summary: '由專營烏龍茶葉公司打造的特色手搖飲店，招牌為另裝的鹹甜奶蓋與宛如冰淇淋口感的冷凍 400 沫咖啡慕斯系列，以及台灣高山現泡烏龍茶。',
+        highlights: ['400黑沫極品拿鐵／烏龍', '奶蓋丸山焙茶', '台東鹿野紅烏龍', '大禹嶺焙烏龍', '日月潭台茶18號'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJ6bezOeh3bjQRAXRR3qcVaAo',
+        searchKeyword: '來日方茶 府前店 台南',
+        socialLinks: [
+          { type: 'LINE', label: '官方 LINE 帳號', url: 'https://lin.ee/YIyEJmJ' }
+        ]
+      },
+      {
+        id: 502,
+        listRank: 2,
+        isNew: true,
+        name: '冬日(營業資訊以IG為主)',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '義式早午餐',
+        subCategory: '禪風老宅日式早午餐・精緻家常菜飯・手作甜點',
+        lat: 22.992594,
+        lng: 120.193691,
+        address: '700臺南市中西區府前里友愛街373之1號',
+        phone: '請見官方 IG 公告',
+        hours: '營業時段與公休依官方 IG 公告為主（僅收現金，建議提前候位或預約）',
+        rating: 4.7,
+        reviews: 69,
+        priceRange: 'NT$400–600',
+        summary: '自安平搬遷至友愛街的人氣老宅早午餐咖啡廳，融合靜謐木質禪風與台式精緻家常料理，招牌紫蘇鮮蝦菜飯帶鍋巴香氣、煎餃與甜點皆極受好評。',
+        highlights: ['紫蘇鮮蝦菜飯', '脆皮豬五花蛋炒飯', '塔香茄子菇菇松阪豬', '椒麻煎餃＆炸小酥肉', '開心果巴斯克＆焦糖布丁'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJbUhYHAB3bjQRfbJuWbWAZpo',
+        searchKeyword: '冬日 早午餐 台南 友愛街',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@dongri.tnn)', url: 'https://www.instagram.com/dongri.tnn?igsh=MW9qcnM1eWhmZ2ZmOQ==' }
+        ]
+      },
+      {
+        id: 503,
+        listRank: 3,
+        isNew: true,
+        name: '角鑄 燒餃子 | 最後點餐20：30',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '日式咖哩',
+        subCategory: '鑄鐵鍋日式燒餃子・日式炒麵・蛋捲（寵物友善）',
+        lat: 22.982541,
+        lng: 120.20422,
+        address: '700臺南市中西區郡王里五妃街209號',
+        phone: '06-215-5855',
+        hours: '每日 11:30–15:30、16:30–21:30（最後點餐 20:30，可刷卡，接受訂位）',
+        rating: 4.3,
+        reviews: 1335,
+        priceRange: 'NT$200–400',
+        summary: '五妃街人氣日式燒餃子專賣店，以鑄鐵鍋現煎出飽滿酥脆餃子，搭配獨門手工香辣油、日式炒麵、蛋捲與烤糰子，且為寵物友善餐廳。',
+        highlights: ['招牌鑄鐵鍋燒餃子', '經典香蔥燒餃子', '手工香辣油', '日式炒麵與蛋捲', '烤糰子', '鐵板香煎豬排'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJAQTnMn52bjQRYYlrJNmYQbM',
+        searchKeyword: '角鑄 燒餃子 台南',
+        socialLinks: [
+          { type: '點餐', label: '7-11 賣貨便官方賣場', url: 'https://myship.7-11.com.tw/general/detail/GM2312208526455' }
+        ]
+      },
+      {
+        id: 504,
+        listRank: 4,
+        isNew: true,
+        name: 'Southbound by A Train',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '特色料理',
+        subCategory: '台北知名字母酒吧台南分店・復古爵士餐酒館',
+        lat: 22.990657,
+        lng: 120.196592,
+        address: '700臺南市中西區府前路二段37號2F',
+        phone: '0976-828-782',
+        hours: '週日至四 18:00–01:30；週五、週六 18:00–02:30（可刷卡，建議訂位）',
+        rating: 5.0,
+        reviews: 59,
+        priceRange: 'NT$600–1,200',
+        summary: '台北知名「A Train 字母酒吧系列」南下進駐台南中西區二樓，挑高復古爵士沙發空間寬敞舒適，以高水準料理搭配特色茶酒與經典調酒拿下 5.0 ★ 滿分評價。',
+        highlights: ['舒肥鴨胸韭香義大利麵', '特色調酒 TWIST／TEAGRONI', '紅烏龍琴酒茶調酒', '多人分享餐酒小點'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJ797eK6x3bjQRol_JLbdR5o8',
+        searchKeyword: 'Southbound by A Train 台南',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@southbound.byatrain)', url: 'https://www.instagram.com/southbound.byatrain' }
+        ]
+      },
+      {
+        id: 505,
+        listRank: 5,
+        isNew: true,
+        name: 'Foufou',
+        city: '台南',
+        district: '臺南市中西區',
+        category: '義式早午餐',
+        subCategory: '長濱 ICIFA 主廚返鄉法式小酒館・精選葡萄酒（寵物友善）',
+        lat: 22.993988,
+        lng: 120.199398,
+        address: '700臺南市中西區南美里民生路一段205巷14號',
+        phone: '0903-639-593',
+        hours: '週三至週日 17:30–22:30；週一、週二公休（可刷卡，建議提前訂位）',
+        rating: 4.5,
+        reviews: 231,
+        priceRange: 'NT$400–1,200',
+        summary: '原台東長濱 ICIFA 主廚攜手翰品酒窖返鄉台南打造的法式 Bistro，以輕鬆分享單點形式呈現細緻燉飯、西班牙烘蛋與每季更換的時令小點。',
+        highlights: ['胭脂蝦／甜蝦燉飯', '四物雞 Risotto', '西班牙海鮮烘蛋', '黑羽雞佐鹹地瓜', '提拉米蘇甜點'],
+        mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJUbu0hf-5bzQRLZRIKoRb9zE',
+        searchKeyword: 'Foufou Bistro 台南',
+        socialLinks: [
+          { type: 'IG', label: '官方 Instagram (@foufou_tainan)', url: 'https://www.instagram.com/foufou_tainan/' }
+        ]
+      },
+      {
+        id: 401,
+        listRank: 6,
         name: 'PanNi 陪你餐館',
         city: '高雄',
         district: '高雄市鹽埕區',
@@ -421,8 +545,7 @@
       },
       {
         id: 402,
-        listRank: 2,
-        isNew: true,
+        listRank: 7,
         name: '吳老師脆皮炸雞台南店',
         city: '台南',
         district: '臺南市中西區',
@@ -446,8 +569,7 @@
       },
       {
         id: 403,
-        listRank: 3,
-        isNew: true,
+        listRank: 8,
         name: '鮨銘',
         city: '台南',
         district: '臺南市安平區',
@@ -471,7 +593,7 @@
       },
       {
         id: 301,
-        listRank: 4,
+        listRank: 9,
         name: '美玉鍋燒麵',
         city: '高雄',
         district: '高雄市林園區',
@@ -495,7 +617,7 @@
       },
       {
         id: 302,
-        listRank: 5,
+        listRank: 10,
         name: '會滿',
         city: '台南',
         district: '臺南市中西區',
@@ -519,7 +641,7 @@
       },
       {
         id: 303,
-        listRank: 6,
+        listRank: 11,
         name: '老庄頭沙茶爐',
         city: '台南',
         district: '臺南市南區',
@@ -543,7 +665,7 @@
       },
       {
         id: 304,
-        listRank: 7,
+        listRank: 12,
         name: '一方日朝食X喫茶',
         city: '台南',
         district: '臺南市北區',
@@ -565,7 +687,7 @@
       },
       {
         id: 305,
-        listRank: 8,
+        listRank: 13,
         name: '愛搭膳 釜鍋米料理',
         city: '台南',
         district: '臺南市中西區',
@@ -589,7 +711,7 @@
       },
       {
         id: 306,
-        listRank: 9,
+        listRank: 14,
         name: '宜日屋（咖哩飯、馬鈴薯燉肉）',
         city: '台南',
         district: '臺南市中西區',
@@ -613,7 +735,7 @@
       },
       {
         id: 307,
-        listRank: 10,
+        listRank: 15,
         name: '老泰婆餐桌上',
         city: '台南',
         district: '臺南市中西區',
@@ -637,7 +759,7 @@
       },
       {
         id: 308,
-        listRank: 11,
+        listRank: 16,
         name: 'HOT BOX BARBECUE',
         city: '高雄',
         district: '高雄市鹽埕區',
@@ -661,7 +783,7 @@
       },
       {
         id: 309,
-        listRank: 12,
+        listRank: 17,
         name: '春風臭豆腐',
         city: '台南',
         district: '臺南市安平區',
@@ -685,7 +807,7 @@
       },
       {
         id: 310,
-        listRank: 13,
+        listRank: 18,
         name: '芭娜娜公主｜台南泰式街頭小吃&飲料',
         city: '台南',
         district: '臺南市中西區',
@@ -709,7 +831,7 @@
       },
       {
         id: 311,
-        listRank: 14,
+        listRank: 19,
         name: '吳媽早午餐(豆皮蛋餅)',
         city: '高雄',
         district: '高雄市新興區',
@@ -731,7 +853,7 @@
       },
       {
         id: 312,
-        listRank: 15,
+        listRank: 20,
         name: '木上角食 仁愛店',
         city: '高雄',
         district: '高雄市新興區',
@@ -755,7 +877,7 @@
       },
       {
         id: 313,
-        listRank: 16,
+        listRank: 21,
         name: 'GAYO早午餐專賣店',
         city: '台南',
         district: '臺南市中西區',
@@ -779,7 +901,7 @@
       },
       {
         id: 201,
-        listRank: 17,
+        listRank: 22,
         name: '麵家二眷',
         city: '高雄',
         district: '高雄市鼓山區',
@@ -803,7 +925,7 @@
       },
       {
         id: 202,
-        listRank: 18,
+        listRank: 23,
         name: '鳳姐鴨肉飯',
         city: '台南',
         district: '臺南市中西區',
@@ -827,7 +949,7 @@
       },
       {
         id: 203,
-        listRank: 19,
+        listRank: 24,
         name: '赤燒分子廚藝',
         city: '高雄',
         district: '高雄市左營區',
@@ -851,7 +973,7 @@
       },
       {
         id: 204,
-        listRank: 20,
+        listRank: 25,
         name: '夏佐廚房咖啡廳',
         city: '高雄',
         district: '高雄市三民區',
@@ -876,7 +998,7 @@
       },
       {
         id: 205,
-        listRank: 21,
+        listRank: 26,
         name: '三毛食記｜Sanmo House',
         city: '台南',
         district: '臺南市中西區',
@@ -901,7 +1023,7 @@
       },
       {
         id: 206,
-        listRank: 22,
+        listRank: 27,
         name: '和が家日式家庭料理',
         city: '台南',
         district: '臺南市中西區',
@@ -925,7 +1047,7 @@
       },
       {
         id: 207,
-        listRank: 23,
+        listRank: 28,
         name: '吉田食堂',
         city: '高雄',
         district: '高雄市苓雅區',
@@ -949,7 +1071,7 @@
       },
       {
         id: 208,
-        listRank: 24,
+        listRank: 29,
         name: '花嶼茶樓｜當代東方茶食',
         city: '高雄',
         district: '高雄市楠梓區',
@@ -973,7 +1095,7 @@
       },
       {
         id: 209,
-        listRank: 25,
+        listRank: 30,
         name: 'MOGU',
         city: '高雄',
         district: '高雄市前金區',
@@ -997,7 +1119,7 @@
       },
       {
         id: 210,
-        listRank: 26,
+        listRank: 31,
         name: 'FAGO異法餐盒 苓雅店',
         city: '高雄',
         district: '高雄市苓雅區',
@@ -1022,7 +1144,7 @@
       },
       {
         id: 211,
-        listRank: 27,
+        listRank: 32,
         name: '小滿早餐-熱河店',
         city: '高雄',
         district: '高雄市三民區',
@@ -1047,7 +1169,7 @@
       },
       {
         id: 212,
-        listRank: 28,
+        listRank: 33,
         name: 'Bobby and Burger',
         city: '台南',
         district: '臺南市中西區',
@@ -1071,7 +1193,7 @@
       },
       {
         id: 213,
-        listRank: 29,
+        listRank: 34,
         name: '竹潾',
         city: '台南',
         district: '臺南市中西區',
@@ -1093,7 +1215,7 @@
       },
       {
         id: 101,
-        listRank: 30,
+        listRank: 35,
         name: '蝸牛壽司',
         city: '高雄',
         district: '高雄市苓雅區',
@@ -1118,7 +1240,7 @@
       },
       {
         id: 102,
-        listRank: 31,
+        listRank: 36,
         name: '奧瑪烘焙 Auma Bakery 明仁概念店',
         city: '高雄',
         district: '高雄市三民區',
@@ -1143,7 +1265,7 @@
       },
       {
         id: 103,
-        listRank: 32,
+        listRank: 37,
         name: '滿湯麵食',
         city: '高雄',
         district: '高雄市前金區',
@@ -1168,7 +1290,7 @@
       },
       {
         id: 1,
-        listRank: 33,
+        listRank: 38,
         name: '串肚肚-高雄店',
         city: '高雄',
         district: '高雄市左營區',
@@ -1194,7 +1316,7 @@
       },
       {
         id: 2,
-        listRank: 34,
+        listRank: 39,
         name: '雙子廚房Twins Kitchen 苓雅店',
         city: '高雄',
         district: '高雄市苓雅區',
@@ -1219,7 +1341,7 @@
       },
       {
         id: 3,
-        listRank: 35,
+        listRank: 40,
         name: '轉角冰-春品商行',
         city: '高雄',
         district: '高雄市新興區',
@@ -1244,7 +1366,7 @@
       },
       {
         id: 4,
-        listRank: 36,
+        listRank: 41,
         name: 'Chaup ! 轉角冰 台南成大店',
         city: '台南',
         district: '臺南市東區',
@@ -1268,7 +1390,7 @@
       },
       {
         id: 5,
-        listRank: 37,
+        listRank: 42,
         name: '川壽司',
         city: '高雄',
         district: '高雄市仁武區',
@@ -1293,7 +1415,7 @@
       },
       {
         id: 6,
-        listRank: 38,
+        listRank: 43,
         name: '時食序餐館',
         city: '高雄',
         district: '高雄市苓雅區',
@@ -1319,7 +1441,7 @@
       },
       {
         id: 7,
-        listRank: 39,
+        listRank: 44,
         name: '餓八來秋（雞飯）高雄鹽埕店',
         city: '高雄',
         district: '高雄市鹽埕區',
@@ -1344,7 +1466,7 @@
       },
       {
         id: 8,
-        listRank: 40,
+        listRank: 45,
         name: '無同麻辣鍋物',
         city: '高雄',
         district: '高雄市新興區',
@@ -1370,7 +1492,7 @@
       },
       {
         id: 9,
-        listRank: 41,
+        listRank: 46,
         name: '乳夫煮茶｜乳夫家•喫茶屋',
         city: '高雄',
         district: '高雄市前金區',
@@ -1395,7 +1517,7 @@
       },
       {
         id: 10,
-        listRank: 42,
+        listRank: 47,
         name: '武廟粉漿蛋餅（不定時公休）',
         city: '高雄',
         district: '高雄市苓雅區',
@@ -1417,7 +1539,7 @@
       },
       {
         id: 11,
-        listRank: 43,
+        listRank: 48,
         name: '薩奇義式披薩｜6吋個人義式披薩專賣',
         city: '高雄',
         district: '高雄市三民區',
@@ -1442,7 +1564,7 @@
       },
       {
         id: 12,
-        listRank: 44,
+        listRank: 49,
         name: '日和理想布丁提案-息座',
         city: '台南',
         district: '臺南市中西區',
@@ -1468,7 +1590,7 @@
       },
       {
         id: 14,
-        listRank: 45,
+        listRank: 50,
         name: '太古里 成都串串麻辣鴛鴦鍋',
         city: '高雄',
         district: '高雄市苓雅區',
@@ -1494,7 +1616,7 @@
       },
       {
         id: 15,
-        listRank: 46,
+        listRank: 51,
         name: '惠飯店',
         city: '高雄',
         district: '高雄市三民區',
@@ -1520,7 +1642,7 @@
       },
       {
         id: 16,
-        listRank: 47,
+        listRank: 52,
         name: 'Sitlo Saigon 越城 高雄店',
         city: '高雄',
         district: '高雄市新興區',
@@ -1544,7 +1666,7 @@
       },
       {
         id: 17,
-        listRank: 48,
+        listRank: 53,
         name: '波粒食事 Poly14 -美式煙燻BBQ專門',
         city: '台南',
         district: '臺南市中西區',
@@ -1569,7 +1691,7 @@
       },
       {
         id: 18,
-        listRank: 49,
+        listRank: 54,
         name: '拾。輕食 Ten Café & Brunch',
         city: '高雄',
         district: '高雄市苓雅區',
@@ -1594,7 +1716,7 @@
       },
       {
         id: 19,
-        listRank: 50,
+        listRank: 55,
         name: "The Cody's Food Project早午餐",
         city: '高雄',
         district: '高雄市苓雅區',
@@ -1620,7 +1742,7 @@
       },
       {
         id: 20,
-        listRank: 51,
+        listRank: 56,
         name: '派諾尼義大利麵',
         city: '高雄',
         district: '高雄市三民區',
